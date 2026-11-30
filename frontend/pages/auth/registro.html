@@ -24,7 +24,7 @@
   <header class="navbar">
     <div class="contenedor navbar__inner">
       <a class="navbar__marca" href="../../../index.html" aria-label="Algoritmo Verde, ir al inicio">
-        <img src="../../assets/icons/logo.png" alt="Algoritmo Verde Logo" class="navbar__logo-img">
+        <span class="logo-hoja navbar__logo" aria-hidden="true"></span>
         <span>Algoritmo<b>Verde</b></span>
       </a>
 
@@ -58,7 +58,7 @@
           <img class="auth__ilustracion" src="../../assets/images/landing/Reciclaje.png" alt="Contenedores de reciclaje de papel, plástico y vidrio">
 
           <ul class="auth__beneficios">
-            <li><i class="fa-solid fa-circle-check"></i> Registra tus entregas y acumula EcoP</li>
+            <li><i class="fa-solid fa-circle-check"></i> Entrega tu reciclaje y acumula Eco-Puntos</li>
             <li><i class="fa-solid fa-circle-check"></i> Participa y propón campañas</li>
             <li><i class="fa-solid fa-circle-check"></i> Aparece en el ranking mensual</li>
           </ul>
@@ -71,7 +71,7 @@
           <h1 class="auth__titulo">Crear cuenta</h1>
           <p class="auth__subtitulo">Completa tus datos para unirte a la comunidad.</p>
 
-          <form id="formulario-registro" class="auth__form" action="../../../backend/registro.php" method="post" novalidate>
+          <form id="formulario-registro" class="auth__form" novalidate>
 
             <div class="campos-fila">
               <div class="campo">
@@ -87,7 +87,7 @@
                 <label for="telefono">Teléfono</label>
                 <div class="campo__control">
                   <i class="fa-solid fa-phone" aria-hidden="true"></i>
-                  <input type="tel" id="telefono" name="telefono" placeholder="998 123 4567" autocomplete="tel" inputmode="tel" maxlength="14" required aria-describedby="error-telefono">
+                  <input type="tel" id="telefono" name="telefono" placeholder="9981234567" autocomplete="tel" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" required aria-describedby="error-telefono">
                 </div>
                 <small class="campo__error" id="error-telefono" aria-live="polite"></small>
               </div>

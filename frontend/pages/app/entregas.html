@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mis entregas | Algoritmo Verde</title>
+  <meta name="description" content="Tu código de reciclador y el historial de tus entregas de material.">
+  <link rel="icon" href="../../assets/icons/favicon.ico">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/app.css">
+  <!-- Aplica el menú plegado antes de dibujar la página (si no, se ve cómo se pliega al cargar). -->
+  <script>try { if (localStorage.getItem("algoritmo-verde:menu-plegado") === "1") document.documentElement.classList.add("menu-plegado"); } catch (e) {}</script>
+  <script src="../../js/components/api.js" defer></script>
+  <script src="../../js/app/datos.js" defer></script>
+  <script src="../../js/components/avisos.js" defer></script>
+  <script src="../../js/components/app-layout.js" defer></script>
+  <script src="../../js/app/entregas.js" defer></script>
+</head>
+
+<body class="pagina-app" data-pagina="entregas">
+
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+
+  <!-- Menú lateral: lo dibuja js/components/app-layout.js -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="app-main" id="contenido">
+    <div class="app-contenido">
+
+      <header class="app-cabecera">
+        <div>
+          <h1>Mis entregas</h1>
+          <p>Lleva tu reciclaje a un punto de acopio o a una campaña: ahí lo pesan y los puntos llegan al momento.</p>
+        </div>
+          <span class="chip-saldo"><i class="fa-solid fa-coins" aria-hidden="true"></i> <span data-saldo></span> <small>Eco-Puntos</small></span>
+      </header>
+
+      <div class="grid-panel">
+        <section class="card">
+          <div class="card__cabecera">
+            <h2 class="card__titulo">Cómo entregar tu material</h2>
+            <a class="card__enlace" href="acopio.html">Puntos de acopio</a>
+          </div>
+
+          <div class="codigo-reciclador">
+            <span>Tu código de reciclador</span>
+            <strong id="codigo-reciclador"></strong>
+            <small>Díselo al responsable cuando entregues tu material.</small>
+          </div>
+
+          <ol class="lista-filas">
+            <li><span class="icono-redondo">1</span><span class="lista-filas__texto"><strong>Separa tu material</strong><small>Limpio y seco. Revisa la <a class="card__enlace" href="guia.html">guía de reciclaje</a>.</small></span></li>
+            <li><span class="icono-redondo">2</span><span class="lista-filas__texto"><strong>Llévalo a un punto de acopio o a una campaña</strong><small>Muestra tu código de reciclador.</small></span></li>
+            <li><span class="icono-redondo">3</span><span class="lista-filas__texto"><strong>El responsable lo pesa y lo registra</strong><small>Elige el material y anota los kilos en tu cuenta.</small></span></li>
+            <li><span class="icono-redondo">4</span><span class="lista-filas__texto"><strong>Recibes tus Eco-Puntos al instante</strong><small>Aparecen aquí y en tu billetera.</small></span></li>
+          </ol>
+        </section>
+
+        <aside class="card">
+          <div class="card__cabecera">
+            <h2 class="card__titulo">¿Cuánto vale tu reciclaje?</h2>
+            <a class="card__enlace" href="guia.html">Guía</a>
+          </div>
+          <ul class="lista-filas" id="tabla-valores"></ul>
+          <p class="tabla-puntos__nota">En las <strong>campañas de reciclaje</strong> ganas puntos extra por cada kilo.</p>
+        </aside>
+      </div>
+
+      <section class="grid-3" aria-label="Tus números">
+        <div class="card stat">
+          <span class="stat__icono"><i class="fa-solid fa-recycle"></i></span>
+          <div><span class="stat__valor" id="total-entregas"></span><span class="stat__etiqueta">entregas</span></div>
+        </div>
+        <div class="card stat">
+          <span class="stat__icono"><i class="fa-solid fa-weight-hanging"></i></span>
+          <div><span class="stat__valor" id="total-kg"></span><span class="stat__etiqueta">kg reciclados</span></div>
+        </div>
+        <div class="card stat">
+          <span class="stat__icono stat__icono--acento"><i class="fa-solid fa-coins"></i></span>
+          <div><span class="stat__valor" id="total-puntos"></span><span class="stat__etiqueta">Eco-Puntos ganados por reciclar</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card__cabecera">
+          <h2 class="card__titulo">Historial de entregas</h2>
+          <div class="filtros" id="filtros-entregas"></div>
+        </div>
+        <table class="tabla">
+          <thead>
+            <tr><th>Fecha</th><th>Material</th><th class="numero">Kg</th><th>Lugar</th><th class="numero">Puntos</th></tr>
+          </thead>
+          <tbody id="historial"></tbody>
+        </table>
+      </section>
+
+    </div>
+  </main>
+
+</body>
+</html>

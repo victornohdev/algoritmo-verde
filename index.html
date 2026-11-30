@@ -23,7 +23,7 @@
   <header class="navbar">
     <div class="contenedor navbar__inner">
       <a class="navbar__marca" href="#inicio" aria-label="Algoritmo Verde, ir al inicio">
-        <img src="frontend/assets/icons/logo.png" alt="Algoritmo Verde Logo" class="navbar__logo-img">        
+        <span class="logo-hoja navbar__logo" aria-hidden="true"></span>        
         <span>Algoritmo<b>Verde</b></span>
       </a>
 
@@ -53,7 +53,7 @@
               <div>
                 <span class="carrusel__etiqueta"><i class="fa-solid fa-recycle"></i> Eco-Puntos</span>
                 <h2 class="carrusel__titulo">Recicla hoy, gana Eco-Puntos</h2>
-                <p class="carrusel__texto">Cada kilo de PET, aluminio, cartón y más que entregas se valida y se convierte en puntos para tu billetera.</p>
+                <p class="carrusel__texto">Cada kilo de PET, aluminio, cartón y más que entregas se pesa y se convierte en puntos para tu billetera.</p>
                 <div class="carrusel__acciones">
                   <a class="btn btn--primario" href="#puntos">Ver cuánto vale tu reciclaje</a>
                   <a class="btn btn--claro" href="frontend/pages/auth/registro.html">Crear mi cuenta</a>
@@ -223,7 +223,7 @@
         <div class="puntos">
           <ol class="pasos">
             <li class="paso"><span class="paso__num">1</span><div><strong>Separa y lleva tu material</strong><span>Limpio y seco, a un punto de acopio o a una campaña de reciclaje.</span></div><i class="fa-solid fa-dumpster paso__icono"></i></li>
-            <li class="paso"><span class="paso__num">2</span><div><strong>Registra tu entrega</strong><span>Sube una foto y el peso; un responsable la valida.</span></div><i class="fa-solid fa-map-location-dot paso__icono"></i></li>
+            <li class="paso"><span class="paso__num">2</span><div><strong>Se pesa y se registra</strong><span>Un responsable pesa tu material y lo anota con tu código de reciclador.</span></div><i class="fa-solid fa-map-location-dot paso__icono"></i></li>
             <li class="paso"><span class="paso__num">3</span><div><strong>Recibe tus Eco-Puntos</strong><span>Los puntos llegan a tu billetera y suman en el ranking.</span></div><i class="fa-solid fa-coins paso__icono"></i></li>
             <li class="paso"><span class="paso__num">4</span><div><strong>Canjea tus Eco-Puntos</strong><span>Cámbialos por recompensas, beneficios y reconocimientos en el catálogo.</span></div><i class="fa-solid fa-gift paso__icono"></i></li>
           </ol>
@@ -273,7 +273,7 @@
               </div>
               <div class="medallas">
                 <span class="etiqueta">Reciclador oro</span>
-                <span class="etiqueta">Guardián del árbol</span>
+                <span class="etiqueta">Voluntario</span>
                 <span class="etiqueta">Voz verde</span>
               </div>
             </article>
@@ -420,13 +420,13 @@
           <a class="card modulo" href="frontend/pages/auth/login.html">
             <span class="modulo__icono"><i class="fa-solid fa-recycle"></i></span>
             <h3>Residuos y reciclaje</h3>
-            <p>Ubica puntos de acopio, registra tus entregas con foto y gana Eco-Puntos por cada kilo.</p>
+            <p>Ubica puntos de acopio, entrega tu material y gana Eco-Puntos por cada kilo.</p>
             <span class="modulo__enlace">Acceder <i class="fa-solid fa-arrow-right"></i></span>
           </a>
           <a class="card modulo" href="frontend/pages/auth/login.html">
             <span class="modulo__icono"><i class="fa-solid fa-tree"></i></span>
             <h3>Reforestación</h3>
-            <p>Inscríbete en jornadas de plantación y da seguimiento a los árboles adoptados en el mapa.</p>
+            <p>Inscríbete en jornadas de plantación y limpieza, o propón la tuya, y gana Eco-Puntos por participar.</p>
             <span class="modulo__enlace">Acceder <i class="fa-solid fa-arrow-right"></i></span>
           </a>
           <a class="card modulo" href="frontend/pages/auth/login.html">
@@ -528,7 +528,7 @@
       <div class="footer__grid">
         <div>
           <div class="footer__marca">
-            <img src="frontend/assets/icons/logo.png" alt="Algoritmo Verde Logo" class="footer__logo-img">
+            <span class="logo-hoja footer__logo" aria-hidden="true"></span>
             <span>Algoritmo<b>Verde</b></span>
           </div>
           <p>Recicla, gana Eco-Puntos y canjéalos por recompensas.</p>
@@ -564,7 +564,7 @@
           <ul class="footer__lista">
             <li>TecNM · Campus Cancún</li>
             <li>contacto@ejemplo.com</li>
-            <li>(998) 000 0000</li>
+            <li>9980000000</li>
             <li>Dirección del plantel (por definir)</li>
           </ul>
         </div>

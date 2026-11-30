@@ -1,0 +1,14 @@
+/* Logo de Algoritmo Verde (la hoja) como SVG.
+   Se dibuja con una máscara: la forma sale de logo.svg y el color es el del
+   texto (currentColor). Para cambiarle el color basta con cambiar "color":
+     .navbar__logo  { color: var(--verde-500); }   -> verde
+     .sidebar__logo { color: #fff; }               -> blanco                 */
+.logo-hoja {
+  display: inline-block;
+  flex: none;
+  height: 34px;
+  aspect-ratio: 240 / 474;
+  background-color: currentColor;
+  -webkit-mask: url("../../assets/icons/logo.svg") center / contain no-repeat;
+  mask: url("../../assets/icons/logo.svg") center / contain no-repeat;
+}

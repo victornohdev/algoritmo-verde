@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Resumen | Administración · Algoritmo Verde</title>
+  <meta name="description" content="Resumen de la actividad de Algoritmo Verde para el administrador.">
+  <link rel="icon" href="../../assets/icons/favicon.ico">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/app.css">
+  <!-- Aplica el menú plegado antes de dibujar la página (si no, se ve cómo se pliega al cargar). -->
+  <script>try { if (localStorage.getItem("algoritmo-verde:menu-plegado") === "1") document.documentElement.classList.add("menu-plegado"); } catch (e) {}</script>
+  <script src="../../js/components/api.js" defer></script>
+  <script src="../../js/components/avisos.js" defer></script>
+  <script src="../../js/components/admin-layout.js" defer></script>
+  <script src="../../js/admin/inicio.js" defer></script>
+</head>
+
+<body class="pagina-app" data-pagina="inicio">
+
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+
+  <!-- Menú lateral: lo dibuja js/components/admin-layout.js -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="app-main" id="contenido">
+    <div class="app-contenido">
+
+      <header class="app-cabecera">
+        <div>
+          <h1>Panel de administración</h1>
+          <p>Registra las entregas de material, revisa campañas y gestiona los Eco-Puntos de la comunidad.</p>
+        </div>
+      </header>
+
+      <section class="bienvenida" aria-label="Acción principal">
+        <div>
+          <h2>¿Llegó alguien con su reciclaje?</h2>
+          <p>Pésalo, elige el material y regístralo con su código de reciclador. Los puntos le llegan al instante.</p>
+        </div>
+        <div class="bienvenida__acciones">
+          <a class="btn btn--primario" href="entregas.html"><i class="fa-solid fa-scale-balanced"></i> Registrar entrega</a>
+        </div>
+      </section>
+
+      <section class="grid-4" aria-label="Hoy y pendientes">
+        <a class="card stat stat--enlace" href="entregas.html">
+          <span class="stat__icono"><i class="fa-solid fa-recycle"></i></span>
+          <div><span class="stat__valor" id="n-entregas-hoy"></span><span class="stat__etiqueta">entregas hoy</span></div>
+        </a>
+        <a class="card stat stat--enlace" href="entregas.html">
+          <span class="stat__icono"><i class="fa-solid fa-weight-hanging"></i></span>
+          <div><span class="stat__valor" id="n-kg-hoy"></span><span class="stat__etiqueta">kg recibidos hoy</span></div>
+        </a>
+        <a class="card stat stat--enlace" href="campanias.html">
+          <span class="stat__icono stat__icono--acento"><i class="fa-solid fa-flag"></i></span>
+          <div><span class="stat__valor" id="n-propuestas"></span><span class="stat__etiqueta">propuestas de campaña</span></div>
+        </a>
+        <a class="card stat stat--enlace" href="canjes.html">
+          <span class="stat__icono stat__icono--acento"><i class="fa-solid fa-gift"></i></span>
+          <div><span class="stat__valor" id="n-canjes"></span><span class="stat__etiqueta">canjes por entregar</span></div>
+        </a>
+      </section>
+
+      <section class="grid-3" aria-label="Impacto">
+        <div class="card stat">
+          <span class="stat__icono"><i class="fa-solid fa-users"></i></span>
+          <div><span class="stat__valor" id="n-usuarios"></span><span class="stat__etiqueta">usuarios registrados</span></div>
+        </div>
+        <div class="card stat">
+          <span class="stat__icono"><i class="fa-solid fa-weight-hanging"></i></span>
+          <div><span class="stat__valor" id="n-kg"></span><span class="stat__etiqueta">kg reciclados en total</span></div>
+        </div>
+        <div class="card stat">
+          <span class="stat__icono"><i class="fa-solid fa-coins"></i></span>
+          <div><span class="stat__valor" id="n-puntos"></span><span class="stat__etiqueta">Eco-Puntos otorgados</span></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card__cabecera">
+          <h2 class="card__titulo">Últimas entregas registradas</h2>
+          <a class="card__enlace" href="entregas.html">Ver todas</a>
+        </div>
+        <table class="tabla">
+          <thead><tr><th>Fecha</th><th>Usuario</th><th>Material</th><th class="numero">Kg</th><th class="numero">Puntos</th></tr></thead>
+          <tbody id="ultimas"></tbody>
+        </table>
+      </section>
+    </div>
+  </main>
+
+</body>
+</html>

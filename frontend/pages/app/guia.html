@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Guía de reciclaje | Algoritmo Verde</title>
+  <meta name="description" content="Cómo separar y preparar tu material reciclable para entregarlo.">
+  <link rel="icon" href="../../assets/icons/favicon.ico">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/app.css">
+  <!-- Aplica el menú plegado antes de dibujar la página (si no, se ve cómo se pliega al cargar). -->
+  <script>try { if (localStorage.getItem("algoritmo-verde:menu-plegado") === "1") document.documentElement.classList.add("menu-plegado"); } catch (e) {}</script>
+  <script src="../../js/components/api.js" defer></script>
+  <script src="../../js/app/datos.js" defer></script>
+  <script src="../../js/components/avisos.js" defer></script>
+  <script src="../../js/components/app-layout.js" defer></script>
+</head>
+
+<body class="pagina-app" data-pagina="guia">
+
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+
+  <!-- Menú lateral: lo dibuja js/components/app-layout.js -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="app-main" id="contenido">
+    <div class="app-contenido">
+
+      <header class="app-cabecera">
+        <div>
+          <h1>Guía de reciclaje</h1>
+          <p>Qué se recibe, qué no y cómo prepararlo para que te lo reciban sin problemas.</p>
+        </div>
+          <span class="chip-saldo"><i class="fa-solid fa-coins" aria-hidden="true"></i> <span data-saldo></span> <small>Eco-Puntos</small></span>
+      </header>
+
+      <section class="grid-4" aria-label="Reglas básicas">
+        <div class="card stat"><span class="stat__icono"><i class="fa-solid fa-hand-sparkles"></i></span><div><strong>Limpio</strong><span class="stat__etiqueta"> Sin restos de comida ni bebida.</span></div></div>
+        <div class="card stat"><span class="stat__icono"><i class="fa-solid fa-sun"></i></span><div><strong>Seco</strong><span class="stat__etiqueta"> La humedad arruina el papel y el cartón.</span></div></div>
+        <div class="card stat"><span class="stat__icono"><i class="fa-solid fa-layer-group"></i></span><div><strong>Separado</strong><span class="stat__etiqueta"> Una bolsa por material.</span></div></div>
+        <div class="card stat"><span class="stat__icono"><i class="fa-solid fa-compress"></i></span><div><strong>Compacto</strong><span class="stat__etiqueta"> Aplasta botellas, latas y cajas.</span></div></div>
+      </section>
+
+      <div class="grid-2">
+        <article class="card">
+          <div class="guia-material__cabecera">
+            <span class="tabla-puntos__icono"><i class="fa-solid fa-bottle-water"></i></span>
+            <div><h2>PET (botellas)</h2><small>10 Eco-Puntos por kg</small></div>
+          </div>
+          <div class="guia-listas">
+            <div class="guia-si"><h3><i class="fa-solid fa-circle-check"></i> Sí se recibe</h3><ul><li>Botellas de agua y refresco</li><li>Envases de aceite comestible (enjuagados)</li><li>Botellas de shampoo marcadas con el símbolo 1</li></ul></div>
+            <div class="guia-no"><h3><i class="fa-solid fa-circle-xmark"></i> No se recibe</h3><ul><li>Unicel</li><li>Bolsas y envolturas de frituras</li><li>Vasos y cubiertos desechables</li></ul></div>
+          </div>
+          <p class="guia-tip"><i class="fa-solid fa-lightbulb"></i> Quita la etiqueta y la tapa: la tapa es otro plástico y se separa.</p>
+        </article>
+        <article class="card">
+          <div class="guia-material__cabecera">
+            <span class="tabla-puntos__icono"><i class="fa-solid fa-box-archive"></i></span>
+            <div><h2>Aluminio (latas)</h2><small>25 Eco-Puntos por kg</small></div>
+          </div>
+          <div class="guia-listas">
+            <div class="guia-si"><h3><i class="fa-solid fa-circle-check"></i> Sí se recibe</h3><ul><li>Latas de refresco y cerveza</li><li>Charolas de aluminio limpias</li><li>Papel aluminio hecho bola</li></ul></div>
+            <div class="guia-no"><h3><i class="fa-solid fa-circle-xmark"></i> No se recibe</h3><ul><li>Latas de pintura o aerosol</li><li>Latas de comida con restos</li><li>Envases con plástico pegado</li></ul></div>
+          </div>
+          <p class="guia-tip"><i class="fa-solid fa-lightbulb"></i> Aplasta las latas: caben más en la bolsa y el pesaje es más rápido.</p>
+        </article>
+        <article class="card">
+          <div class="guia-material__cabecera">
+            <span class="tabla-puntos__icono"><i class="fa-solid fa-newspaper"></i></span>
+            <div><h2>Cartón y papel</h2><small>4 Eco-Puntos por kg</small></div>
+          </div>
+          <div class="guia-listas">
+            <div class="guia-si"><h3><i class="fa-solid fa-circle-check"></i> Sí se recibe</h3><ul><li>Cajas de cartón desarmadas</li><li>Hojas, cuadernos y periódico</li><li>Tubos de papel higiénico</li></ul></div>
+            <div class="guia-no"><h3><i class="fa-solid fa-circle-xmark"></i> No se recibe</h3><ul><li>Papel con grasa (cajas de pizza)</li><li>Servilletas y papel higiénico usado</li><li>Tetra Pak (va aparte)</li></ul></div>
+          </div>
+          <p class="guia-tip"><i class="fa-solid fa-lightbulb"></i> Desarma las cajas y quita cinta adhesiva y grapas grandes.</p>
+        </article>
+        <article class="card">
+          <div class="guia-material__cabecera">
+            <span class="tabla-puntos__icono"><i class="fa-solid fa-wine-bottle"></i></span>
+            <div><h2>Vidrio</h2><small>5 Eco-Puntos por kg</small></div>
+          </div>
+          <div class="guia-listas">
+            <div class="guia-si"><h3><i class="fa-solid fa-circle-check"></i> Sí se recibe</h3><ul><li>Botellas de vidrio de cualquier color</li><li>Frascos de mermelada o salsa</li><li>Envases de perfume vacíos</li></ul></div>
+            <div class="guia-no"><h3><i class="fa-solid fa-circle-xmark"></i> No se recibe</h3><ul><li>Vidrio de ventanas o espejos</li><li>Focos y lámparas</li><li>Vasos, platos y cerámica</li></ul></div>
+          </div>
+          <p class="guia-tip"><i class="fa-solid fa-lightbulb"></i> Entrégalo entero si puedes; si está roto, envuélvelo en papel para que nadie se corte.</p>
+        </article>
+        <article class="card">
+          <div class="guia-material__cabecera">
+            <span class="tabla-puntos__icono"><i class="fa-solid fa-plug"></i></span>
+            <div><h2>Pilas y electrónicos</h2><small>40 Eco-Puntos por kg</small></div>
+          </div>
+          <div class="guia-listas">
+            <div class="guia-si"><h3><i class="fa-solid fa-circle-check"></i> Sí se recibe</h3><ul><li>Pilas AA, AAA, de botón y recargables</li><li>Celulares, cargadores y cables</li><li>Teclados, mouse y bocinas pequeñas</li></ul></div>
+            <div class="guia-no"><h3><i class="fa-solid fa-circle-xmark"></i> No se recibe</h3><ul><li>Baterías de auto</li><li>Electrodomésticos grandes (refrigeradores, lavadoras)</li><li>Aparatos con líquidos o golpes de humedad</li></ul></div>
+          </div>
+          <p class="guia-tip"><i class="fa-solid fa-lightbulb"></i> Pon cinta en las terminales de las pilas y borra tus datos antes de entregar un celular.</p>
+        </article>
+
+        <article class="card">
+          <div class="guia-material__cabecera">
+            <span class="tabla-puntos__icono"><i class="fa-solid fa-ban"></i></span>
+            <div><h2>Lo que todavía no recibimos</h2><small>No da Eco-Puntos</small></div>
+          </div>
+          <ul class="lista-filas">
+            <li><span class="lista-filas__texto"><strong>Residuos orgánicos</strong><small>Mejor haz composta: revisa el taller en Campañas.</small></span></li>
+            <li><span class="lista-filas__texto"><strong>Unicel y plásticos sin número</strong><small>No hay quien los recicle en la zona.</small></span></li>
+            <li><span class="lista-filas__texto"><strong>Residuos sanitarios</strong><small>Pañales, toallas, cubrebocas y papel usado.</small></span></li>
+            <li><span class="lista-filas__texto"><strong>Medicamentos y químicos</strong><small>Llévalos a una farmacia o centro autorizado.</small></span></li>
+          </ul>
+          <a class="btn btn--primario btn--sm" href="acopio.html">Ver dónde entregar</a>
+        </article>
+      </div>
+
+    </div>
+  </main>
+
+</body>
+</html>

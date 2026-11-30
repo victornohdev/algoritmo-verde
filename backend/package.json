@@ -1,0 +1,18 @@
+{
+  "name": "algoritmo-verde-backend",
+  "version": "1.0.0",
+  "description": "API de Algoritmo Verde (Node.js + Express + MySQL)",
+  "main": "src/server.js",
+  "private": true,
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2",
+    "express-session": "^1.18.1",
+    "mysql2": "^3.11.5"
+  }
+}

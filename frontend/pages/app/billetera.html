@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Eco-Puntos | Algoritmo Verde</title>
+  <meta name="description" content="Consulta tu saldo de Eco-Puntos, tus movimientos y canjea recompensas.">
+  <link rel="icon" href="../../assets/icons/favicon.ico">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/app.css">
+  <!-- Aplica el menú plegado antes de dibujar la página (si no, se ve cómo se pliega al cargar). -->
+  <script>try { if (localStorage.getItem("algoritmo-verde:menu-plegado") === "1") document.documentElement.classList.add("menu-plegado"); } catch (e) {}</script>
+  <script src="../../js/components/api.js" defer></script>
+  <script src="../../js/app/datos.js" defer></script>
+  <script src="../../js/components/avisos.js" defer></script>
+  <script src="../../js/components/app-layout.js" defer></script>
+  <script src="../../js/app/billetera.js" defer></script>
+</head>
+
+<body class="pagina-app" data-pagina="billetera">
+
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+
+  <!-- Menú lateral: lo dibuja js/components/app-layout.js -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="app-main" id="contenido">
+    <div class="app-contenido">
+
+      <header class="app-cabecera">
+        <div>
+          <h1>Mis Eco-Puntos</h1>
+          <p>Tu billetera: lo que has ganado, lo que has canjeado y el catálogo de recompensas.</p>
+        </div>
+          <span class="chip-saldo"><i class="fa-solid fa-coins" aria-hidden="true"></i> <span data-saldo></span> <small>Eco-Puntos</small></span>
+      </header>
+
+      <section class="saldo-grande" aria-label="Saldo">
+        <div>
+          <span>Saldo disponible</span>
+          <strong><span data-saldo></span> Eco-Puntos</strong>
+        </div>
+        <div class="saldo-grande__datos">
+          <div><span>Ganados en total</span><strong id="total-ganados"></strong></div>
+          <div><span>Canjeados</span><strong id="total-canjeados"></strong></div>
+          <div><span>Canjes por recoger</span><strong id="total-por-recoger"></strong></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card__cabecera">
+          <h2 class="card__titulo">Catálogo de canje</h2>
+          <span class="campania__cupo">Recoge tus recompensas en el Centro de acopio TecNM.</span>
+        </div>
+        <div class="filtros filtros--catalogo" id="filtros-categorias"></div>
+        <div class="grid-4" id="catalogo"></div>
+      </section>
+
+      <div class="grid-panel">
+        <section class="card">
+          <div class="card__cabecera">
+            <h2 class="card__titulo">Movimientos</h2>
+            <div class="filtros" id="filtros-movimientos">
+              <button class="filtro activo" type="button" data-filtro="todos">Todos</button>
+              <button class="filtro" type="button" data-filtro="ganados">Ganados</button>
+              <button class="filtro" type="button" data-filtro="canjes">Canjes</button>
+            </div>
+          </div>
+          <table class="tabla">
+            <thead><tr><th>Fecha</th><th>Concepto</th><th class="numero">Puntos</th></tr></thead>
+            <tbody id="movimientos"></tbody>
+          </table>
+        </section>
+
+        <section class="card">
+          <div class="card__cabecera">
+            <h2 class="card__titulo">Mis canjes</h2>
+          </div>
+          <ul class="lista-filas" id="mis-canjes"></ul>
+        </section>
+      </div>
+
+      <dialog class="modal" id="modal-canje" aria-labelledby="modal-canje-titulo">
+        <form method="dialog">
+          <h2 id="modal-canje-titulo">¿Canjear esta recompensa?</h2>
+          <p id="modal-canje-texto"></p>
+          <div class="modal__acciones">
+            <button class="btn btn--secundario" value="cancelar">Cancelar</button>
+            <button class="btn btn--primario" value="confirmar">Sí, canjear</button>
+          </div>
+        </form>
+      </dialog>
+
+    </div>
+  </main>
+
+</body>
+</html>

@@ -1,8 +1,10 @@
 // Validación del formulario de registro.
-// Muestra el mensaje de error debajo de cada campo. El servidor (backend/registro.php)
-// vuelve a validar todo, porque esta validación se puede saltar desde el navegador.
+// Muestra el mensaje de error debajo de cada campo y, si todo está bien, manda los
+// datos a la API (POST /api/auth/registro). El servidor vuelve a validar todo,
+// porque esta validación se puede saltar desde el navegador.
 
 const formulario = document.querySelector("#formulario-registro");
+const URL_API = "/api/auth/registro";
 
 // Cada regla recibe el valor del campo y regresa el mensaje de error, o "" si está bien.
 const reglas = {
@@ -13,9 +15,8 @@ const reglas = {
     return "";
   },
   telefono(valor) {
-    if (valor.trim() === "") return "Escribe tu teléfono.";
-    if (!/^[0-9 -]+$/.test(valor)) return "Usa solo números, espacios o guiones.";
-    if (valor.replace(/\D/g, "").length !== 10) return "El teléfono debe tener 10 dígitos.";
+    if (valor === "") return "Escribe tu teléfono.";
+    if (!/^\d{10}$/.test(valor)) return "El teléfono debe tener 10 dígitos, sin espacios.";
     return "";
   },
   correo(valor) {
@@ -70,7 +71,44 @@ formulario.password.addEventListener("input", () => {
   if (formulario.password2.value !== "") validar(formulario.password2);
 });
 
+// Envía los datos al servidor. Si responde con error, el mensaje aparece debajo del campo
+// correspondiente (por ejemplo, "Ya hay una cuenta con este correo").
+async function enviar(url) {
+  const boton = formulario.querySelector("[type=submit]");
+  const datos = Object.fromEntries(new FormData(formulario));
+  boton.disabled = true;
+
+  try {
+    const respuesta = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+    const resultado = await respuesta.json().catch(() => ({}));
+
+    if (respuesta.ok) {
+      location.href = resultado.destino;   // área privada del usuario o panel del administrador
+      return;
+    }
+    mostrarError(resultado.campo, resultado.error || "Ocurrió un error. Intenta de nuevo.");
+  } catch (e) {
+    mostrarError(null, "No hay conexión con el servidor. ¿Está encendido?");
+  }
+  boton.disabled = false;
+}
+
+function mostrarError(nombreCampo, mensaje) {
+  const campo = nombreCampo && formulario.elements[nombreCampo];
+  if (!campo) nombreCampo = Object.keys(reglas).pop();   // sin campo: se muestra en el último
+  const elegido = formulario.elements[nombreCampo];
+  document.querySelector("#error-" + nombreCampo).textContent = mensaje;
+  elegido.classList.add("campo--invalido");
+  elegido.setAttribute("aria-invalid", "true");
+  elegido.focus();
+}
+
 formulario.addEventListener("submit", (evento) => {
+  evento.preventDefault();   // se envía con fetch, no recargando la página
   let primeroInvalido = null;
 
   for (const nombre in reglas) {
@@ -79,7 +117,14 @@ formulario.addEventListener("submit", (evento) => {
   }
 
   if (primeroInvalido) {
-    evento.preventDefault();
     primeroInvalido.focus();
+    return;
   }
+
+  enviar(URL_API);
+});
+
+// El teléfono se escribe pegado: se quita al momento todo lo que no sea número.
+document.querySelector("#telefono").addEventListener("input", (evento) => {
+  evento.target.value = evento.target.value.replace(/\D/g, "").slice(0, 10);
 });

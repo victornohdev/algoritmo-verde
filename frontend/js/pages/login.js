@@ -1,9 +1,10 @@
 // Validación del formulario de inicio de sesión.
 // Funciona igual que registro.js: muestra el error debajo de cada campo y,
-// si todo está bien, deja que el formulario se envíe a backend/login.php.
-// El servidor debe volver a validar todo y revisar que el usuario exista.
+// si todo está bien, manda los datos a la API (POST /api/auth/login).
+// El servidor revisa el correo y la contraseña y dice a dónde entrar.
 
 const formulario = document.querySelector("#formulario-login");
+const URL_API = "/api/auth/login";
 
 // Cada regla recibe el valor del campo y regresa el mensaje de error, o "" si está bien.
 const reglas = {
@@ -40,7 +41,44 @@ for (const nombre in reglas) {
   });
 }
 
+// Envía los datos al servidor. Si responde con error, el mensaje aparece debajo del campo
+// correspondiente (por ejemplo, "Ya hay una cuenta con este correo").
+async function enviar(url) {
+  const boton = formulario.querySelector("[type=submit]");
+  const datos = Object.fromEntries(new FormData(formulario));
+  boton.disabled = true;
+
+  try {
+    const respuesta = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+    const resultado = await respuesta.json().catch(() => ({}));
+
+    if (respuesta.ok) {
+      location.href = resultado.destino;   // área privada del usuario o panel del administrador
+      return;
+    }
+    mostrarError(resultado.campo, resultado.error || "Ocurrió un error. Intenta de nuevo.");
+  } catch (e) {
+    mostrarError(null, "No hay conexión con el servidor. ¿Está encendido?");
+  }
+  boton.disabled = false;
+}
+
+function mostrarError(nombreCampo, mensaje) {
+  const campo = nombreCampo && formulario.elements[nombreCampo];
+  if (!campo) nombreCampo = Object.keys(reglas).pop();   // sin campo: se muestra en el último
+  const elegido = formulario.elements[nombreCampo];
+  document.querySelector("#error-" + nombreCampo).textContent = mensaje;
+  elegido.classList.add("campo--invalido");
+  elegido.setAttribute("aria-invalid", "true");
+  elegido.focus();
+}
+
 formulario.addEventListener("submit", (evento) => {
+  evento.preventDefault();   // se envía con fetch, no recargando la página
   let primeroInvalido = null;
 
   for (const nombre in reglas) {
@@ -49,7 +87,15 @@ formulario.addEventListener("submit", (evento) => {
   }
 
   if (primeroInvalido) {
-    evento.preventDefault();
     primeroInvalido.focus();
+    return;
   }
+
+  enviar(URL_API);
 });
+
+// Si ya hay una sesión abierta, no tiene caso volver a iniciarla: se entra directo.
+fetch("/api/auth/sesion")
+  .then((r) => r.json())
+  .then(({ destino }) => { if (destino) location.href = destino; })
+  .catch(() => {});

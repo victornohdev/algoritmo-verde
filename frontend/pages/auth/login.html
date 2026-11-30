@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Iniciar sesión | Algoritmo Verde</title>
-  <meta name="description" content="Inicia sesión en Algoritmo Verde para consultar tus Eco-Puntos y registrar tus entregas de reciclaje.">
+  <meta name="description" content="Inicia sesión en Algoritmo Verde para consultar tus Eco-Puntos y tus entregas de reciclaje.">
   <link rel="icon" href="../../assets/icons/favicon.ico">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -24,7 +24,7 @@
   <header class="navbar">
     <div class="contenedor navbar__inner">
       <a class="navbar__marca" href="../../../index.html" aria-label="Algoritmo Verde, ir al inicio">
-        <img src="../../assets/icons/logo.png" alt="Algoritmo Verde Logo" class="navbar__logo-img">
+        <span class="logo-hoja navbar__logo" aria-hidden="true"></span>
         <span>Algoritmo<b>Verde</b></span>
       </a>
 
@@ -58,7 +58,7 @@
 
           <ul class="auth__beneficios">
             <li><i class="fa-solid fa-circle-check"></i> Consulta tu billetera de Eco-Puntos</li>
-            <li><i class="fa-solid fa-circle-check"></i> Registra tus nuevas entregas</li>
+            <li><i class="fa-solid fa-circle-check"></i> Revisa tus entregas y tu código de reciclador</li>
             <li><i class="fa-solid fa-circle-check"></i> Revisa tu lugar en el ranking</li>
           </ul>
         </div>
@@ -70,7 +70,7 @@
           <h1 class="auth__titulo">Iniciar sesión</h1>
           <p class="auth__subtitulo">Escribe tu correo y contraseña para entrar.</p>
 
-          <form id="formulario-login" class="auth__form" action="../../../backend/login.php" method="post" novalidate>
+          <form id="formulario-login" class="auth__form" novalidate>
 
             <div class="campo">
               <label for="correo">Correo electrónico</label>

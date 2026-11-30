@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120">
+  <!-- Ilustración original de Algoritmo Verde (sin marcas). -->
+  <rect width="160" height="120" rx="16" fill="#fff3d6"/>
+  <circle cx="132" cy="22" r="26" fill="#fff" opacity=".45"/>
+  <circle cx="22" cy="100" r="18" fill="#fff" opacity=".35"/>
+  <ellipse cx="80" cy="100" rx="54" ry="5" fill="#14231a" opacity=".12"/>
+  <g transform="rotate(-8 80 66)">
+    <path d="M34 66 q0 -16 18 -16 h56 q18 0 18 16 q0 18 -18 18 h-56 q-18 0 -18 -18z" fill="#e7a45a"/>
+    <rect x="30" y="54" width="100" height="16" rx="8" fill="#c0563b"/>
+    <path d="M38 58 q6 -6 12 0 t12 0 t12 0 t12 0 t12 0 t12 0 t10 0" stroke="#ffcf33" stroke-width="3.5" fill="none" stroke-linecap="round"/>
+    <path d="M34 70 q0 16 18 16 h56 q18 0 18 -16 q-6 8 -18 8 h-56 q-12 0 -18 -8z" fill="#f2bd7c"/>
+    <path d="M44 62 l4 2 M70 66 l4 1 M96 62 l3 2" stroke="#1caf41" stroke-width="3" stroke-linecap="round"/>
+  </g>
+</svg>

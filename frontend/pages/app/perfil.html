@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mi perfil | Algoritmo Verde</title>
+  <meta name="description" content="Tus datos, medallas y bitácora de actividad en Algoritmo Verde.">
+  <link rel="icon" href="../../assets/icons/favicon.ico">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/app.css">
+  <!-- Aplica el menú plegado antes de dibujar la página (si no, se ve cómo se pliega al cargar). -->
+  <script>try { if (localStorage.getItem("algoritmo-verde:menu-plegado") === "1") document.documentElement.classList.add("menu-plegado"); } catch (e) {}</script>
+  <script src="../../js/components/api.js" defer></script>
+  <script src="../../js/app/datos.js" defer></script>
+  <script src="../../js/components/validacion.js" defer></script>
+  <script src="../../js/components/avisos.js" defer></script>
+  <script src="../../js/components/app-layout.js" defer></script>
+  <script src="../../js/app/perfil.js" defer></script>
+</head>
+
+<body class="pagina-app" data-pagina="perfil">
+
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+
+  <!-- Menú lateral: lo dibuja js/components/app-layout.js -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="app-main" id="contenido">
+    <div class="app-contenido">
+
+      <header class="app-cabecera">
+        <div>
+          <h1>Mi perfil</h1>
+          <p>Tus datos, tus logros y todo lo que has hecho en la plataforma.</p>
+        </div>
+          <span class="chip-saldo"><i class="fa-solid fa-coins" aria-hidden="true"></i> <span data-saldo></span> <small>Eco-Puntos</small></span>
+      </header>
+
+      <div class="grid-panel">
+        <div class="columna">
+          <section class="card">
+            <div class="card__cabecera">
+              <div class="perfil-cabecera">
+                <span class="avatar" id="perfil-avatar"></span>
+                <div>
+                  <h2 id="perfil-nombre"></h2>
+                  <p id="perfil-subtitulo"></p>
+                </div>
+              </div>
+              <button class="btn btn--secundario btn--sm" type="button" id="boton-editar"><i class="fa-solid fa-pen"></i> Editar perfil</button>
+            </div>
+
+            <dl class="datos-lista" id="datos-perfil"></dl>
+
+            <form id="formulario-perfil" class="form-app" novalidate hidden>
+              <div class="campos-fila">
+                <div class="campo">
+                  <label for="nombre">Nombre completo</label>
+                  <div class="campo__control">
+                    <i class="fa-solid fa-user" aria-hidden="true"></i>
+                    <input type="text" id="nombre" name="nombre" maxlength="100" autocomplete="name" required aria-describedby="error-nombre">
+                  </div>
+                  <small class="campo__error" id="error-nombre" aria-live="polite"></small>
+                </div>
+                <div class="campo">
+                  <label for="telefono">Teléfono</label>
+                  <div class="campo__control">
+                    <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                    <input type="tel" id="telefono" name="telefono" placeholder="9981234567" inputmode="numeric" maxlength="10" pattern="[0-9]{10}" autocomplete="tel" required aria-describedby="error-telefono">
+                  </div>
+                  <small class="campo__error" id="error-telefono" aria-live="polite"></small>
+                </div>
+              </div>
+              <div class="campos-fila">
+                <div class="campo">
+                  <label for="correo">Correo electrónico</label>
+                  <div class="campo__control">
+                    <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                    <input type="email" id="correo" name="correo" maxlength="120" autocomplete="email" required aria-describedby="error-correo">
+                  </div>
+                  <small class="campo__error" id="error-correo" aria-live="polite"></small>
+                </div>
+                <div class="campo">
+                  <label for="carrera">Carrera o área</label>
+                  <div class="campo__control">
+                    <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
+                    <input type="text" id="carrera" name="carrera" maxlength="80" required aria-describedby="error-carrera">
+                  </div>
+                  <small class="campo__error" id="error-carrera" aria-live="polite"></small>
+                </div>
+              </div>
+              <div class="filtros">
+                <button type="submit" class="btn btn--primario">Guardar cambios</button>
+                <button type="button" class="btn btn--secundario" id="boton-cancelar">Cancelar</button>
+              </div>
+            </form>
+          </section>
+
+          <section class="card">
+            <div class="card__cabecera">
+              <h2 class="card__titulo">Bitácora</h2>
+              <span class="campania__cupo">Tu actividad más reciente</span>
+            </div>
+            <ol class="bitacora" id="bitacora"></ol>
+          </section>
+        </div>
+
+        <div class="columna">
+          <section class="grid-2" aria-label="Tus números">
+            <div class="card stat"><div><span class="stat__valor" id="p-kg"></span><span class="stat__etiqueta">kg reciclados</span></div></div>
+            <div class="card stat"><div><span class="stat__valor" id="p-entregas"></span><span class="stat__etiqueta">entregas</span></div></div>
+            <div class="card stat"><div><span class="stat__valor" id="p-campanias"></span><span class="stat__etiqueta">campañas</span></div></div>
+            <div class="card stat"><div><span class="stat__valor" id="p-ideas"></span><span class="stat__etiqueta">ideas publicadas</span></div></div>
+          </section>
+
+          <section class="card">
+            <div class="card__cabecera">
+              <h2 class="card__titulo">Medallas</h2>
+              <span class="campania__cupo" id="conteo-medallas"></span>
+            </div>
+            <div class="medallas-grid" id="medallas"></div>
+          </section>
+
+        </div>
+      </div>
+
+
+    </div>
+  </main>
+
+</body>
+</html>

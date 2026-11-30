@@ -47,11 +47,4 @@
 }
 .navbar__enlace:hover { color: var(--verde-800); background: var(--verde-50); }
 
-.navbar__logo-img {
-  width: auto;            
-  height: 38px;           
-  max-height: 100%;        
-  object-fit: contain;    
-  margin-right: -14px;
-  display: block;
-}
+.navbar__logo { height: 34px; color: var(--verde-500); }

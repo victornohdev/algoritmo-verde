@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 120" width="160" height="120">
+  <!-- Ilustración original de Algoritmo Verde (sin marcas). -->
+  <rect width="160" height="120" rx="16" fill="#d6f3de"/>
+  <circle cx="132" cy="22" r="26" fill="#fff" opacity=".45"/>
+  <circle cx="22" cy="100" r="18" fill="#fff" opacity=".35"/>
+  <ellipse cx="84" cy="100" rx="46" ry="5" fill="#14231a" opacity=".12"/>
+  <g>
+    <rect x="44" y="26" width="46" height="68" rx="6" fill="#fff"/>
+    <rect x="44" y="26" width="46" height="14" rx="6" fill="#17933a"/>
+    <path d="M58 76 q9 -22 18 0z" fill="#f4a622"/>
+    <path d="M67 64 v-14" stroke="#17933a" stroke-width="3" stroke-linecap="round"/>
+    <path d="M67 54 q-8 -6 -10 -14 q10 0 10 14z M67 52 q8 -6 10 -12 q-10 0 -10 12z" fill="#4fc96d"/>
+    <rect x="52" y="82" width="30" height="4" rx="2" fill="#d6f3de"/>
+    <ellipse cx="108" cy="90" rx="16" ry="5" fill="#8a5a2b"/>
+    <path d="M108 88 v-24" stroke="#127330" stroke-width="3" stroke-linecap="round"/>
+    <path d="M108 70 q-12 -4 -14 -16 q14 0 14 16z M108 66 q12 -4 14 -14 q-14 0 -14 14z" fill="#1caf41"/>
+    <circle cx="98" cy="94" r="1.6" fill="#c99358"/><circle cx="116" cy="93" r="1.6" fill="#c99358"/>
+  </g>
+</svg>
