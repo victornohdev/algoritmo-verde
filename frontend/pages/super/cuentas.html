@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cuentas | Algoritmo Verde</title>
+  <meta name="description" content="Gestiona las cuentas de usuarios y administradores.">
+  <link rel="icon" href="../../assets/icons/favicon.ico">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/app.css">
+  <!-- Aplica el menú plegado antes de dibujar la página (si no, se ve cómo se pliega al cargar). -->
+  <script>try { if (localStorage.getItem("algoritmo-verde:menu-plegado") === "1") document.documentElement.classList.add("menu-plegado"); } catch (e) {}</script>
+  <script src="../../js/components/api.js" defer></script>
+  <script src="../../js/components/avisos.js" defer></script>
+  <script src="../../js/components/validacion.js" defer></script>
+  <script src="../../js/components/admin-layout.js" defer></script>
+  <script src="../../js/super/cuentas.js" defer></script>
+</head>
+
+<body class="pagina-app" data-pagina="super-cuentas" data-rol="super">
+
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+
+  <!-- Menú lateral: lo dibuja js/components/admin-layout.js según el rol -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="app-main" id="contenido">
+    <div class="app-contenido">
+
+      <header class="app-cabecera">
+        <div>
+          <h1>Cuentas</h1>
+          <p>Crea cuentas, nombra o quita administradores de acopio, da de baja, restablece contraseñas y ajusta puntos.</p>
+        </div>
+        <button class="btn btn--primario" type="button" id="boton-nueva-cuenta"><i class="fa-solid fa-plus"></i> Nueva cuenta</button>
+      </header>
+
+      <section class="card">
+        <div class="card__cabecera">
+          <div class="filtros" id="filtros-cuentas">
+            <button class="filtro activo" type="button" data-filtro="todas">Todas</button>
+            <button class="filtro" type="button" data-filtro="usuario">Usuarios</button>
+            <button class="filtro" type="button" data-filtro="admin">Administradores</button>
+            <button class="filtro" type="button" data-filtro="baja">Dadas de baja</button>
+          </div>
+          <div class="campo buscador">
+            <div class="campo__control">
+              <i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i>
+              <input type="search" id="buscar" placeholder="Nombre, correo o código" aria-label="Buscar cuenta">
+            </div>
+          </div>
+        </div>
+        <table class="tabla">
+          <thead><tr><th>Persona</th><th>Tipo</th><th class="numero">Entregas</th><th class="numero">Kg</th><th class="numero">Saldo</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="lista-cuentas"></tbody>
+        </table>
+        <p class="nota-ayuda" style="margin-top:14px">Las cuentas de superusuario solo se modifican desde la base de datos. Las cuentas dadas de baja conservan su historial y se pueden reactivar.</p>
+      </section>
+
+      <dialog class="modal modal--ancho" id="modal-cuenta" aria-labelledby="modal-cuenta-titulo">
+        <form id="formulario-cuenta" class="form-app" novalidate>
+          <h2 id="modal-cuenta-titulo">Nueva cuenta</h2>
+          <p id="cuenta-detalle"></p>
+            <div class="campos-fila">
+            <div class="campo">
+              <label for="nombre">Nombre completo</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-user" aria-hidden="true"></i>
+                <input type="text" id="nombre" name="nombre" maxlength="100" required aria-describedby="error-nombre">
+              </div>
+              <small class="campo__error" id="error-nombre" aria-live="polite"></small>
+            </div>
+            <div class="campo">
+              <label for="correo">Correo</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-envelope" aria-hidden="true"></i>
+                <input type="email" id="correo" name="correo" maxlength="120" required aria-describedby="error-correo">
+              </div>
+              <small class="campo__error" id="error-correo" aria-live="polite"></small>
+            </div>
+            </div>
+            <div class="campos-fila">
+            <div class="campo">
+              <label for="telefono">Teléfono</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-phone" aria-hidden="true"></i>
+                <input type="tel" id="telefono" name="telefono" placeholder="9981234567" inputmode="numeric" maxlength="10" required aria-describedby="error-telefono">
+              </div>
+              <small class="campo__error" id="error-telefono" aria-live="polite"></small>
+            </div>
+            <div class="campo">
+              <label for="rol">Es</label>
+              <div class="campo__control campo__control--select">
+                <i class="fa-solid fa-id-badge" aria-hidden="true"></i>
+                <select id="rol" name="rol" required aria-describedby="error-rol">
+                  <option value="" selected disabled>Elige una opción</option>
+                  <option value="estudiante">Estudiante</option>
+                  <option value="docente">Docente</option>
+                  <option value="personal">Personal del plantel</option>
+                  <option value="externo">Persona externa</option>
+                </select>
+              </div>
+              <small class="campo__error" id="error-rol" aria-live="polite"></small>
+            </div>
+            </div>
+            <div class="campos-fila">
+            <div class="campo">
+              <label for="tipo">Tipo de cuenta</label>
+              <div class="campo__control campo__control--select">
+                <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
+                <select id="tipo" name="tipo" required aria-describedby="error-tipo">
+                  <option value="usuario" selected>Usuario (recicla y canjea)</option>
+                  <option value="admin">Administrador de acopio</option>
+                </select>
+              </div>
+              <small class="campo__error" id="error-tipo" aria-live="polite"></small>
+            </div>
+            <div class="campo">
+              <label for="password">Contraseña inicial</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-key" aria-hidden="true"></i>
+                <input type="text" id="password" name="password" minlength="6" autocomplete="off" required aria-describedby="error-password">
+              </div><small class="campo__ayuda">Compártela con la persona; podrá usarla para entrar.</small>
+              <small class="campo__error" id="error-password" aria-live="polite"></small>
+            </div>
+            </div>
+
+          <div class="modal__acciones">
+            <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn--primario" type="submit">Crear cuenta</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog class="modal" id="modal-ajuste" aria-labelledby="modal-ajuste-titulo">
+        <form id="formulario-ajuste" class="form-app" novalidate>
+          <h2 id="modal-ajuste-titulo">Ajustar Eco-Puntos</h2>
+          <p id="ajuste-detalle"></p>
+            <div class="campo">
+              <label for="puntos">Puntos (positivo suma, negativo resta)</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-coins" aria-hidden="true"></i>
+                <input type="number" id="puntos" name="puntos" step="1" min="-5000" max="5000" placeholder="Ej. 50 o -20" required aria-describedby="error-puntos">
+              </div>
+              <small class="campo__error" id="error-puntos" aria-live="polite"></small>
+            </div>
+            <div class="campo">
+              <label for="concepto">Motivo (aparece en su billetera)</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-pen" aria-hidden="true"></i>
+                <input type="text" id="concepto" name="concepto" maxlength="150" placeholder="Ej. Apoyo en el taller de compostaje" required aria-describedby="error-concepto">
+              </div>
+              <small class="campo__error" id="error-concepto" aria-live="polite"></small>
+            </div>
+
+          <div class="modal__acciones">
+            <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn--primario" type="submit">Guardar ajuste</button>
+          </div>
+        </form>
+      </dialog>
+      <dialog class="modal" id="modal-clave" aria-labelledby="modal-clave-titulo">
+        <form id="formulario-clave" class="form-app" novalidate>
+          <h2 id="modal-clave-titulo">Restablecer contraseña</h2>
+          <p id="clave-detalle"></p>
+            <div class="campo">
+              <label for="nueva">Nueva contraseña</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-key" aria-hidden="true"></i>
+                <input type="text" id="nueva" name="password" minlength="6" autocomplete="off" required aria-describedby="error-clave-password">
+              </div><small class="campo__ayuda">Compártela con la persona; podrá cambiarla iniciando sesión.</small>
+              <small class="campo__error" id="error-password" aria-live="polite"></small>
+            </div>
+
+          <div class="modal__acciones">
+            <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn--primario" type="submit">Guardar contraseña</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+  </main>
+
+</body>
+</html>

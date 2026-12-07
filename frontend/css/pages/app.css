@@ -575,3 +575,58 @@
 .menu-plegado .sidebar__usuario { justify-content: center; padding-inline: 0; }
 .menu-plegado .sidebar__enlace i { width: auto; font-size: 1.05rem; }
 .recompensa__imagen { width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radio); object-fit: cover; }
+
+/* Títulos de sección del menú del panel (Acopio / Coordinación / Mi cuenta) */
+.sidebar__nav { display: grid; gap: 4px; overflow-y: auto; }
+.sidebar__seccion {
+  display: block;
+  margin: 14px 12px 4px;
+  font-size: .68rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+  color: rgba(255, 255, 255, .45);
+}
+.sidebar__nav > .sidebar__seccion:first-child { margin-top: 0; }
+.menu-plegado .sidebar__seccion { margin: 10px 0 2px; font-size: 0; height: 1px; background: rgba(255, 255, 255, .12); }
+.sidebar__nav { flex: 1; min-height: 0; align-content: start; }
+
+/* Entregas anuladas: tachadas y en gris */
+.fila-anulada td { color: var(--texto-suave); }
+.fila-anulada td.numero:not(:last-child) { text-decoration: line-through; }
+
+/* ---------- Panel de coordinación (pages/super) ---------- */
+.modal--ancho { width: 640px; max-width: 94vw; }
+.modal fieldset.campo { border: 0; padding: 0; margin: 0; }
+.modal legend { font-size: .82rem; font-weight: 600; margin-bottom: 6px; }
+
+/* Casillas (materiales que recibe un punto de acopio) */
+.casillas { display: flex; flex-wrap: wrap; gap: 8px; }
+.casillas label {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 12px; border: 1px solid var(--borde); border-radius: 999px;
+  font-size: .85rem; cursor: pointer;
+}
+.casillas input { accent-color: var(--verde-600); }
+.casillas label:has(input:checked) { border-color: var(--verde-400); background: var(--verde-50); }
+
+/* Vista previa de la ilustración de una recompensa */
+.vista-ilustracion { width: 160px; aspect-ratio: 4 / 3; border-radius: var(--radio); object-fit: cover; }
+.miniatura { width: 64px; aspect-ratio: 4 / 3; border-radius: 8px; object-fit: cover; display: block; }
+.miniatura--icono { display: grid; place-items: center; background: var(--verde-50); color: var(--verde-700); }
+
+/* Etiquetas pequeñas dentro de tablas (materiales, tipo de cuenta) */
+.etiquetas { display: flex; flex-wrap: wrap; gap: 4px; }
+.tabla .acciones-fila .btn { white-space: nowrap; }
+
+/* Comentarios en la moderación del foro */
+.moderar-comentario { display: flex; gap: 12px; align-items: flex-start; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--borde); }
+.moderar-comentario p { margin: 2px 0 0; }
+
+/* Botón para subir una imagen (catálogo) */
+.entrada-archivo { font: inherit; font-size: .85rem; color: var(--texto-suave); }
+.entrada-archivo::file-selector-button {
+  margin-right: 10px; padding: 7px 14px; border: 1px solid var(--verde-200); border-radius: 8px;
+  background: var(--verde-50); color: var(--verde-800); font: inherit; font-weight: 600; cursor: pointer;
+}
+.entrada-archivo::file-selector-button:hover { background: var(--verde-100); }

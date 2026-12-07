@@ -16,7 +16,7 @@ async function materiales() {
 }
 
 async function puntosAcopio() {
-  const puntos = await consulta("SELECT id, nombre, direccion, horario, lat, lon FROM puntos_acopio ORDER BY nombre");
+  const puntos = await consulta("SELECT id, nombre, direccion, horario, lat, lon FROM puntos_acopio WHERE activo = 1 ORDER BY nombre");
   const relacion = await consulta("SELECT punto_id, material_id FROM acopio_materiales");
   return puntos.map((p) => ({
     ...p,
@@ -54,10 +54,10 @@ async function ranking(usuarioId) {
   const inicioMes = hoyISO().slice(0, 8) + "01";
   const filas = await consulta(`
     SELECT u.id, u.nombre, COALESCE(u.carrera, '') AS carrera,
-           COALESCE(SUM(CASE WHEN m.tipo IN ('entrega', 'campania') AND m.fecha >= ? THEN m.puntos END), 0) AS puntos
+           COALESCE(SUM(CASE WHEN m.tipo IN ('entrega', 'campania', 'anulacion') AND m.fecha >= ? THEN m.puntos END), 0) AS puntos
     FROM usuarios u
     LEFT JOIN movimientos m ON m.usuario_id = u.id
-    WHERE u.tipo = 'usuario'
+    WHERE u.tipo = 'usuario' AND u.activo = 1
     GROUP BY u.id
     ORDER BY puntos DESC, u.nombre`, [inicioMes]);
 
@@ -71,14 +71,15 @@ async function ranking(usuarioId) {
 
 async function usuario(id) {
   const [u] = await consulta(
-    "SELECT nombre, correo, telefono, rol, COALESCE(carrera, '') AS carrera, DATE(creado_en) AS miembroDesde FROM usuarios WHERE id = ?", [id]);
+    "SELECT nombre, correo, telefono, rol, tipo, COALESCE(carrera, '') AS carrera, DATE(creado_en) AS miembroDesde FROM usuarios WHERE id = ?", [id]);
   return { ...u, codigo: codigoReciclador(id) };
 }
 
 async function entregas(id) {
   return consulta(`
     SELECT id, fecha, material_id AS material, kg, COALESCE(punto_id, '') AS lugar,
-           COALESCE(campania_id, '') AS campania, puntos
+           COALESCE(campania_id, '') AS campania, puntos,
+           anulada = 1 AS anulada, motivo_anulacion AS motivo
     FROM entregas WHERE usuario_id = ? ORDER BY fecha DESC, id DESC`, [id]);
 }
 

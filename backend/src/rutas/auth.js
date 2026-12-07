@@ -14,7 +14,12 @@ const BONO_BIENVENIDA = 100;
 const datosSesion = (u) => ({ id: u.id, nombre: u.nombre, tipo: u.tipo });
 
 // A dónde mandar a cada tipo de usuario después de entrar.
-const destino = (tipo) => (tipo === "admin" ? "/frontend/pages/admin/inicio.html" : "/frontend/pages/app/inicio.html");
+const DESTINOS = {
+  usuario: "/frontend/pages/app/inicio.html",
+  admin: "/frontend/pages/admin/inicio.html",
+  super: "/frontend/pages/super/inicio.html",
+};
+const destino = (tipo) => DESTINOS[tipo] || DESTINOS.usuario;
 
 // POST /api/auth/registro
 router.post("/registro", async_(async (req, res) => {
@@ -62,12 +67,13 @@ router.post("/login", async_(async (req, res) => {
   validarCorreo(correo);
   if (password === "") throw error400("Escribe tu contraseña.", "password");
 
-  const [usuario] = await consulta("SELECT id, nombre, tipo, password_hash FROM usuarios WHERE correo = ?", [correo]);
+  const [usuario] = await consulta("SELECT id, nombre, tipo, activo, password_hash FROM usuarios WHERE correo = ?", [correo]);
 
   // Mismo mensaje si no existe el correo o si la contraseña está mal, para no revelar qué cuentas existen.
   if (!usuario || !(await bcrypt.compare(password, usuario.password_hash))) {
     throw error400("Correo o contraseña incorrectos.", "password");
   }
+  if (!usuario.activo) throw error400("Esta cuenta está dada de baja. Contacta a la coordinación.", "password");
 
   req.session.regenerate((err) => {
     if (err) return res.status(500).json({ error: "No se pudo iniciar sesión." });
@@ -90,4 +96,4 @@ router.get("/sesion", (req, res) => {
   res.json({ usuario: u || null, destino: u ? destino(u.tipo) : null });
 });
 
-module.exports = router;
+module.exports = { router, destino };

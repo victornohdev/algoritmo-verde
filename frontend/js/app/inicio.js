@@ -11,7 +11,7 @@ AV.listo.then(() => {
 
   // ---------- Números ----------
   document.querySelector("#stat-kg").textContent = AV.numero(AV.kgReciclados());
-  document.querySelector("#stat-entregas").textContent = entregas.length;
+  document.querySelector("#stat-entregas").textContent = AV.entregasValidas().length;
 
   const ranking = AV.rankingConUsuario();
   const yo = ranking.find((r) => r.esUsuario);
@@ -20,12 +20,12 @@ AV.listo.then(() => {
   // ---------- Últimas entregas ----------
   const ultimas = [...entregas].sort((a, b) => b.fecha.localeCompare(a.fecha)).slice(0, 4);
   document.querySelector("#ultimas-entregas").innerHTML = ultimas.map((e) => `
-    <tr>
+    <tr class="${e.anulada ? "fila-anulada" : ""}">
       <td>${AV.fecha(e.fecha)}</td>
-      <td>${AV.esc(AV.MATERIALES[e.material].nombre)}</td>
+      <td>${AV.esc(AV.MATERIALES[e.material].nombre)}${e.anulada ? " " + AV.etiquetaEstado("Anulada") : ""}</td>
       <td>${AV.esc(AV.nombreLugar(e))}</td>
       <td class="numero">${AV.numero(e.kg)}</td>
-      <td class="numero puntos-mas">+${AV.numero(e.puntos)}</td>
+      <td class="numero ${e.anulada ? "" : "puntos-mas"}">${e.anulada ? "0" : "+" + AV.numero(e.puntos)}</td>
     </tr>`).join("") || `<tr><td colspan="5" class="vacio">Aún no tienes entregas. Lleva tu material a un punto de acopio.</td></tr>`;
 
   // ---------- Próximas campañas en las que está inscrito ----------

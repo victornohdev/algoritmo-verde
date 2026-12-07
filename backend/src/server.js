@@ -7,11 +7,12 @@ const express = require("express");
 const session = require("express-session");
 
 const { consulta } = require("./db");
-const { requiereUsuario, requiereAdmin } = require("./middlewares/auth");
-const rutasAuth = require("./rutas/auth");
+const { cargarSesion, requiereUsuario, requiereAdmin, requiereSuper } = require("./middlewares/auth");
+const { router: rutasAuth } = require("./rutas/auth");
 const rutasEstado = require("./rutas/estado");
 const rutasUsuario = require("./rutas/usuario");
 const rutasAdmin = require("./rutas/admin");
+const rutasSuper = require("./rutas/super");
 
 const app = express();
 const PUERTO = Number(process.env.PORT) || 3000;
@@ -32,9 +33,11 @@ app.use(session({
 }));
 
 // ---------- API ----------
+app.use("/api", cargarSesion);   // revisa en cada petición el rol y si la cuenta sigue activa
 app.use("/api/auth", rutasAuth);
 app.use("/api/estado", requiereUsuario, rutasEstado);
 app.use("/api/admin", requiereAdmin, rutasAdmin);
+app.use("/api/super", requiereSuper, rutasSuper);
 
 app.use("/api", requiereUsuario, rutasUsuario);
 

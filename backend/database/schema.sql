@@ -10,9 +10,12 @@
 -- las tablas: se pierde todo lo que se haya registrado.
 --
 -- Usuarios de prueba:
---     Administrador:  admin@algoritmoverde.mx   /  admin123
+--     Superusuario:   super@algoritmoverde.mx   /  super123   (coordinación)
+--     Administrador:  admin@algoritmoverde.mx   /  admin123   (alumna encargada del acopio)
 --     Usuario:        ana.ku@correo.com         /  demo123
 --     (todos los demás usuarios de ejemplo también usan demo123)
+--
+-- El superusuario solo se crea aquí (desde la base de datos), nunca desde el navegador.
 --
 -- Las fechas de ejemplo se calculan a partir del día en que se corre el
 -- script, para que siempre haya campañas próximas y ranking del mes.
@@ -29,7 +32,7 @@ USE algoritmo_verde;
 
 SET FOREIGN_KEY_CHECKS = 0;
 -- (arboles se borra por si quedó de una versión anterior; ya no se usa)
-DROP TABLE IF EXISTS comentarios, votos, ideas, arboles, canjes, recompensas, categorias,
+DROP TABLE IF EXISTS bitacora, comentarios, votos, ideas, arboles, canjes, recompensas, categorias,
                      movimientos, entregas, inscripciones, campanias,
                      acopio_materiales, puntos_acopio, materiales, usuarios;
 SET FOREIGN_KEY_CHECKS = 1;
@@ -38,7 +41,12 @@ SET FOREIGN_KEY_CHECKS = 1;
 -- TABLAS
 -- =====================================================================
 
--- Personas registradas. tipo = 'admin' gestiona la validación y los puntos.
+-- Personas registradas. tipo:
+--   'usuario' = recicla y canjea.
+--   'admin'   = alumno encargado del acopio: registra entregas y entrega canjes.
+--               Es solo administrador: no tiene billetera ni recicla con esa cuenta.
+--   'super'   = coordinación: gestiona cuentas, catálogo, campañas, foro y bitácora.
+-- activo = 0: cuenta dada de baja (no puede entrar; se conserva su historial).
 CREATE TABLE usuarios (
   id             INT AUTO_INCREMENT PRIMARY KEY,
   nombre         VARCHAR(100) NOT NULL,
@@ -47,7 +55,8 @@ CREATE TABLE usuarios (
   rol            ENUM('estudiante', 'docente', 'personal', 'externo') NOT NULL,
   carrera        VARCHAR(100) NULL,
   password_hash  VARCHAR(100) NOT NULL,
-  tipo           ENUM('usuario', 'admin') NOT NULL DEFAULT 'usuario',
+  tipo           ENUM('usuario', 'admin', 'super') NOT NULL DEFAULT 'usuario',
+  activo         TINYINT(1)   NOT NULL DEFAULT 1,
   creado_en      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
@@ -65,7 +74,8 @@ CREATE TABLE puntos_acopio (
   direccion  VARCHAR(150) NOT NULL,
   horario    VARCHAR(80)  NOT NULL,
   lat        DECIMAL(9,6) NOT NULL,
-  lon        DECIMAL(9,6) NOT NULL
+  lon        DECIMAL(9,6) NOT NULL,
+  activo     TINYINT(1)   NOT NULL DEFAULT 1        -- 0 = ya no recibe material
 );
 
 -- Qué materiales recibe cada punto de acopio (relación muchos a muchos).
@@ -122,11 +132,17 @@ CREATE TABLE entregas (
   puntos         INT          NOT NULL,
   registrada_por INT          NULL,             -- administrador que la pesó y registró
   creada_en      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  -- Anulación (error de captura): los puntos se descuentan con un movimiento 'anulacion'.
+  anulada          TINYINT(1)   NOT NULL DEFAULT 0,
+  motivo_anulacion VARCHAR(255) NULL,
+  anulada_por      INT          NULL,
+  anulada_en       DATETIME     NULL,
   FOREIGN KEY (usuario_id)     REFERENCES usuarios(id)      ON DELETE CASCADE,
   FOREIGN KEY (material_id)    REFERENCES materiales(id),
   FOREIGN KEY (punto_id)       REFERENCES puntos_acopio(id) ON DELETE SET NULL,
   FOREIGN KEY (campania_id)    REFERENCES campanias(id)     ON DELETE SET NULL,
-  FOREIGN KEY (registrada_por) REFERENCES usuarios(id)      ON DELETE SET NULL
+  FOREIGN KEY (registrada_por) REFERENCES usuarios(id)      ON DELETE SET NULL,
+  FOREIGN KEY (anulada_por)    REFERENCES usuarios(id)      ON DELETE SET NULL
 );
 
 -- Billetera: cada fila suma (o resta) puntos. El saldo es la suma de todas.
@@ -136,7 +152,7 @@ CREATE TABLE movimientos (
   fecha       DATE         NOT NULL,
   concepto    VARCHAR(200) NOT NULL,
   puntos      INT          NOT NULL,
-  tipo        ENUM('bono', 'entrega', 'campania', 'canje', 'ajuste') NOT NULL,
+  tipo        ENUM('bono', 'entrega', 'campania', 'canje', 'ajuste', 'anulacion') NOT NULL,
   creado_en   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
 );
@@ -201,6 +217,16 @@ CREATE TABLE comentarios (
   creado_en   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (idea_id)    REFERENCES ideas(id)    ON DELETE CASCADE,
   FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE
+);
+
+-- Bitácora: quién hizo qué y cuándo (lo revisa el superusuario).
+CREATE TABLE bitacora (
+  id          INT AUTO_INCREMENT PRIMARY KEY,
+  usuario_id  INT          NULL,                   -- quién hizo la acción
+  accion      VARCHAR(40)  NOT NULL,               -- 'Entrega registrada', 'Cuenta dada de baja', ...
+  detalle     VARCHAR(255) NOT NULL,
+  creado_en   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE SET NULL
 );
 
 -- =====================================================================
@@ -302,13 +328,15 @@ UPDATE recompensas SET imagen = CASE id
 END;
 
 -- ---------- Usuarios ----------
--- Contraseñas guardadas con bcrypt: admin123 (admin) y demo123 (los demás).
+-- Contraseñas guardadas con bcrypt: super123 (superusuario), admin123 (administradora)
+-- y demo123 (los demás).
 
+SET @hash_super = '$2a$10$Lufe6AXSxyWNLj3YK/bgPOneslbqk5FDRMjG4fbZ.NodROYRySZpq';
 SET @hash_admin = '$2a$10$0kJCfasY0UHnSsT/lirNOu0eNhBJ5Au22ppVKCG5kahknR/vXs2/K';
 SET @hash_demo  = '$2a$10$X9DTRZdVc9skP1jVcTUsLO8cwD0g0Hu4Mv0DYLdSq55LiIm2Mjx1i';
 
 INSERT INTO usuarios (id, nombre, correo, telefono, rol, carrera, password_hash, tipo, creado_en) VALUES
-  (1,  'Coordinación Algoritmo Verde', 'admin@algoritmoverde.mx',    '9980000000', 'personal',   'Coordinación ambiental',          @hash_admin, 'admin',   @hoy - INTERVAL 90 DAY),
+  (1,  'Coordinación Algoritmo Verde', 'super@algoritmoverde.mx',    '9980000000', 'personal',   'Coordinación ambiental',          @hash_super, 'super',   @hoy - INTERVAL 90 DAY),
   (2,  'Ana Sofía Kú Martínez',        'ana.ku@correo.com',          '9981234567', 'estudiante', 'Ing. en Sistemas Computacionales', @hash_demo, 'usuario', @hoy - INTERVAL 60 DAY),
   (3,  'Valeria Hernández Cruz',       'valeria.hernandez@correo.com', '9982011001', 'estudiante', 'Ing. Ambiental',              @hash_demo, 'usuario', @hoy - INTERVAL 80 DAY),
   (4,  'Diego Alonso Pech',            'diego.alonso@correo.com',    '9982011002', 'estudiante', 'Ing. en Sistemas',                @hash_demo, 'usuario', @hoy - INTERVAL 80 DAY),
@@ -319,7 +347,8 @@ INSERT INTO usuarios (id, nombre, correo, telefono, rol, carrera, password_hash,
   (9,  'Sofía Pech Uc',                'sofia.pech@correo.com',      '9982011007', 'estudiante', 'Lic. en Turismo',                 @hash_demo, 'usuario', @hoy - INTERVAL 65 DAY),
   (10, 'Andrés May Chi',               'andres.may@correo.com',      '9982011008', 'estudiante', 'Ing. Civil',                      @hash_demo, 'usuario', @hoy - INTERVAL 65 DAY),
   (11, 'Regina Cauich Poot',           'regina.cauich@correo.com',   '9982011009', 'docente',    'Ing. en Gestión Empresarial',     @hash_demo, 'usuario', @hoy - INTERVAL 62 DAY),
-  (12, 'Emiliano Ku Pat',              'emiliano.ku@correo.com',     '9982011010', 'estudiante', 'Ing. Electromecánica',            @hash_demo, 'usuario', @hoy - INTERVAL 62 DAY);
+  (12, 'Emiliano Ku Pat',              'emiliano.ku@correo.com',     '9982011010', 'estudiante', 'Ing. Electromecánica',            @hash_demo, 'usuario', @hoy - INTERVAL 62 DAY),
+  (13, 'Fernanda Ruiz Chan',           'admin@algoritmoverde.mx',    '9982011011', 'estudiante', 'Ing. Ambiental',                  @hash_admin, 'admin',   @hoy - INTERVAL 85 DAY);
 
 -- ---------- Campañas ----------
 
@@ -375,16 +404,16 @@ INSERT INTO movimientos (usuario_id, fecha, concepto, puntos, tipo)
 SELECT id, DATE(creado_en), 'Bono de bienvenida', 100, 'bono' FROM usuarios WHERE id BETWEEN 3 AND 12;
 
 INSERT INTO entregas (usuario_id, material_id, kg, punto_id, fecha, puntos, registrada_por) VALUES
-  (3,  'electronicos', 31.0, 'americas', @mes, 1240, 1),
-  (4,  'aluminio',     44.2, 'tecnm',    @mes, 1105, 1),
-  (5,  'electronicos', 24.5, 'tecnm',    @mes, 980,  1),
-  (6,  'aluminio',     36.6, 'tajamar',  @mes, 915,  1),
-  (7,  'pet',          87.0, 'palapas',  @mes, 870,  1),
-  (8,  'aluminio',     32.4, 'tecnm',    @mes, 810,  1),
-  (9,  'pet',          74.5, 'tajamar',  @mes, 745,  1),
-  (10, 'electronicos', 13.0, 'americas', @mes, 520,  1),
-  (11, 'pet',          41.0, 'tecnm',    @mes, 410,  1),
-  (12, 'aluminio',     13.2, 'palapas',  @mes, 330,  1);
+  (3,  'electronicos', 31.0, 'americas', @mes, 1240, 13),
+  (4,  'aluminio',     44.2, 'tecnm',    @mes, 1105, 13),
+  (5,  'electronicos', 24.5, 'tecnm',    @mes, 980, 13),
+  (6,  'aluminio',     36.6, 'tajamar',  @mes, 915, 13),
+  (7,  'pet',          87.0, 'palapas',  @mes, 870, 13),
+  (8,  'aluminio',     32.4, 'tecnm',    @mes, 810, 13),
+  (9,  'pet',          74.5, 'tajamar',  @mes, 745, 13),
+  (10, 'electronicos', 13.0, 'americas', @mes, 520, 13),
+  (11, 'pet',          41.0, 'tecnm',    @mes, 410, 13),
+  (12, 'aluminio',     13.2, 'palapas',  @mes, 330, 13);
 
 INSERT INTO movimientos (usuario_id, fecha, concepto, puntos, tipo)
 SELECT e.usuario_id, e.fecha,
@@ -392,6 +421,10 @@ SELECT e.usuario_id, e.fecha,
        e.puntos, 'entrega'
 FROM entregas e JOIN materiales m ON m.id = e.material_id
 WHERE e.usuario_id BETWEEN 3 AND 12;
+
+-- Las entregas de ejemplo se registraron el mismo día en que se entregaron
+-- (si no, aparecerían como registradas hoy y el admin podría anularlas).
+UPDATE entregas SET creada_en = fecha;
 
 -- ---------- Canjes ----------
 
@@ -401,6 +434,15 @@ INSERT INTO canjes (usuario_id, recompensa_id, puntos, fecha, estado, entregado_
 
 INSERT INTO movimientos (usuario_id, fecha, concepto, puntos, tipo) VALUES
   (3, @hoy - INTERVAL 1 DAY, 'Canje · Termo Algoritmo Verde', -600, 'canje');
+
+-- ---------- Bitácora (algunas acciones de ejemplo) ----------
+
+INSERT INTO bitacora (usuario_id, accion, detalle, creado_en) VALUES
+  (1,  'Cuenta creada',      'Fernanda Ruiz Chan (AV-00013) como administradora',            @hoy - INTERVAL 85 DAY),
+  (1,  'Campaña publicada',  'Jornada de reforestación del campus',                         @hoy - INTERVAL 30 DAY),
+  (13, 'Entrega registrada', 'Valeria Hernández Cruz (AV-00003) · Pilas y electrónicos 31 kg · +1,240 pts', @mes),
+  (13, 'Entrega registrada', 'Diego Alonso Pech (AV-00004) · Aluminio (latas) 44.2 kg · +1,105 pts',        @mes),
+  (1,  'Entrega registrada', 'Ana Sofía Kú Martínez (AV-00002) · Aluminio (latas) 2 kg · +50 pts',          @hoy - INTERVAL 1 DAY);
 
 -- ---------- Foro ----------
 

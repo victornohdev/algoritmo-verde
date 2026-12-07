@@ -19,9 +19,9 @@ AV.recargar = async function () {
   try {
     datos = await AV.api("GET", "/api/estado");
   } catch (e) {
-    // Un administrador que abre una página de usuario se va a su panel.
-    if (e.datos && e.datos.tipo === "admin") {
-      location.href = "/frontend/pages/admin/inicio.html";
+    // El administrador y el superusuario no tienen área de reciclaje: se van a su panel.
+    if (e.datos && (e.datos.tipo === "admin" || e.datos.tipo === "super")) {
+      location.href = `/frontend/pages/${e.datos.tipo}/inicio.html`;
       return AV.esperarPorSiempre();
     }
     throw e;
@@ -57,8 +57,11 @@ AV.saldo = function () {
   return AV.leer("movimientos").reduce((total, m) => total + m.puntos, 0);
 };
 
+// Las entregas anuladas (error de captura) no cuentan.
+AV.entregasValidas = () => AV.leer("entregas").filter((e) => !e.anulada);
+
 AV.kgReciclados = function () {
-  return AV.leer("entregas").reduce((total, e) => total + e.kg, 0);
+  return AV.entregasValidas().reduce((total, e) => total + e.kg, 0);
 };
 
 // El ranking del mes ya viene calculado del servidor (con posicion y esUsuario).

@@ -17,7 +17,7 @@ ADMIN.listo.then(() => {
       <tr>
         <td>${AV.fecha(k.fecha)}</td>
         <td><i class="fa-solid ${k.icono}" aria-hidden="true"></i> ${AV.esc(k.recompensa)}</td>
-        <td><strong>${AV.esc(k.usuario)}</strong></td>
+        <td><strong>${AV.esc(k.usuario)}</strong><div class="nota">${k.codigo}</div></td>
         <td><div>${AV.esc(k.correo)}</div><div class="nota">${AV.esc(k.telefono)}</div></td>
         <td class="numero">${AV.numero(k.puntos)}</td>
         <td>${k.estado === "Por recoger"

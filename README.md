@@ -12,7 +12,7 @@ ideas en el foro y compiten en el ranking mensual.
 ## Tecnologías
 
 - **Frontend:** HTML, CSS y JavaScript sin frameworks.
-- **Backend:** Node.js + Express (API JSON y sesiones con cookie).
+- **Backend:** Node.js + Express (API JSON, sesiones con cookie y subida de imágenes con multer).
 - **Base de datos:** MySQL 8 o MariaDB 10.6+.
 
 ## Instalación
@@ -68,13 +68,32 @@ no con doble clic en el archivo, porque necesitan la API.
 
 ## Usuarios de prueba
 
-| Tipo | Correo | Contraseña |
+| Rol | Correo | Contraseña |
 | --- | --- | --- |
-| Administrador | `admin@algoritmoverde.mx` | `admin123` |
-| Usuario | `ana.ku@correo.com` | `demo123` |
+| Superusuario (coordinación) | `super@algoritmoverde.mx` | `super123` |
+| Administrador de acopio (Fernanda, alumna) | `admin@algoritmoverde.mx` | `admin123` |
+| Usuario (Ana) | `ana.ku@correo.com` | `demo123` |
 
 Los demás usuarios de ejemplo (los del ranking) también usan `demo123`.
 También puedes crear una cuenta nueva en **Registrarse**.
+
+## Roles
+
+| Rol | Quién es | Qué hace |
+| --- | --- | --- |
+| **Usuario** | Cualquier persona | Recicla, canjea, se inscribe a campañas y participa en el foro. |
+| **Administrador de acopio** | Alumno encargado del punto de acopio | Registra entregas, anula sus errores del mismo día, entrega canjes y confirma asistencias. Es solo administrador: no tiene billetera ni recicla con esa cuenta. |
+| **Superusuario** | Coordinación | Todo lo del administrador, y además cuentas, catálogo, puntos de acopio, campañas, foro y bitácora. |
+
+Reglas de seguridad:
+
+- Los administradores **no reciclan con su cuenta**: no aparecen en la lista para registrar entregas, ni en el ranking, y no reciben bono ni ajustes de puntos. Si un usuario es nombrado administrador, conserva sus puntos y los recupera si vuelve a ser usuario.
+- El administrador solo anula entregas que **él registró ese mismo día**; el superusuario, cualquiera.
+- Solo el superusuario **ajusta puntos a mano**.
+- Las cuentas, recompensas y puntos de acopio **se desactivan, no se borran**, para conservar su historial.
+- El superusuario solo se crea desde la base de datos (`schema.sql`). Desde el navegador no se puede crear, modificar ni dar de baja a un superusuario, ni modificar la propia cuenta.
+- En cada petición el servidor vuelve a leer el rol y si la cuenta está activa: una baja o un cambio de rol aplica de inmediato, aunque la persona tenga la sesión abierta.
+- Cada acción importante queda en la **bitácora** (quién, qué y cuándo).
 
 ## Qué puede hacer cada quien
 
@@ -83,7 +102,7 @@ También puedes crear una cuenta nueva en **Registrarse**.
 | Página | Qué hace |
 | --- | --- |
 | `inicio.html` | Resumen: saldo, código de reciclador, kg reciclados, últimas entregas, próximas campañas, siguiente recompensa y ranking del mes. |
-| `entregas.html` | Mis entregas: código de reciclador, cómo entregar, valores por material e historial (solo consulta). |
+| `entregas.html` | Mis entregas: código de reciclador, cómo entregar, valores por material e historial (las anuladas aparecen tachadas, con su motivo). |
 | `acopio.html` | Puntos de acopio filtrables por material, con mapa y botón “Cómo llegar”. |
 | `guia.html` | Qué se recibe y cómo preparar cada material. |
 | `campanias.html` | Inscribirse a campañas y proponer una nueva. |
@@ -91,15 +110,26 @@ También puedes crear una cuenta nueva en **Registrarse**.
 | `billetera.html` | Saldo, movimientos, catálogo de canje filtrable por categoría y canjes realizados. |
 | `perfil.html` | Datos editables, medallas y bitácora de actividad. |
 
-**Administrador** (`frontend/pages/admin/`)
+**Administrador de acopio** (`frontend/pages/admin/`; el superusuario también entra)
 
 | Página | Qué hace |
 | --- | --- |
-| `inicio.html` | Entregas y kg de hoy, pendientes (propuestas, canjes), impacto total y últimas entregas. |
-| `entregas.html` | **Registrar entregas:** busca a la persona por código, nombre o correo, elige material, peso de la báscula, lugar y fecha; los puntos se calculan en vivo y se acreditan al guardar. Historial con buscador. |
-| `campanias.html` | Aprobar propuestas (hora, cupo y puntos) o rechazarlas, y **confirmar asistencia** para dar los puntos por participar. |
+| `inicio.html` | Entregas y kg de hoy, las que registraste tú, canjes por entregar y asistencias por confirmar. |
+| `entregas.html` | **Registrar entregas:** busca a la persona por código, nombre o correo, elige material, peso, lugar y fecha; los puntos se calculan en vivo y se acreditan al guardar. Historial con buscador y botón **Anular**. |
 | `canjes.html` | Marcar como entregadas las recompensas canjeadas. |
-| `usuarios.html` | Buscar usuarios (también por código), ver su saldo y **ajustar Eco-Puntos** (bonos o correcciones, por ejemplo si se registró mal un peso). |
+| `campanias.html` | **Asistencia:** confirmar quién asistió a una campaña para darle sus puntos. |
+
+**Superusuario** (`frontend/pages/super/`)
+
+| Página | Qué hace |
+| --- | --- |
+| `inicio.html` | Resumen general: cuentas, reciclaje, pendientes, actividad de cada persona que registra entregas y últimas acciones. |
+| `cuentas.html` | Crear cuentas, nombrar o quitar administradores, dar de baja o reactivar, restablecer contraseñas y ajustar puntos. |
+| `catalogo.html` | Crear, editar y activar/desactivar recompensas, **subir su imagen** (PNG, JPG o WebP, máx. 2 MB) o elegir una ilustración, y cambiar los puntos por kilo de cada material. |
+| `acopio.html` | Crear y editar puntos de acopio (ubicación, horario, materiales que reciben) y activarlos/desactivarlos. |
+| `campanias.html` | Publicar campañas directamente, editarlas, eliminarlas y aprobar o rechazar las propuestas. |
+| `foro.html` | Eliminar ideas o comentarios inapropiados. |
+| `bitacora.html` | Todas las acciones registradas, con buscador. |
 
 ## Reglas de los Eco-Puntos
 
@@ -114,6 +144,7 @@ También puedes crear una cuenta nueva en **Registrarse**.
   productos con marcas reales son solo un ejemplo escolar: no hay convenio con
   esas marcas.
 - **Campañas que no son de reciclaje:** dan sus puntos cuando el administrador confirma la asistencia.
+- **Anular una entrega** (error de captura) descuenta sus puntos con un movimiento de "Anulación" y la entrega deja de contar en kg y en el ranking. No se puede anular si la persona ya gastó esos puntos.
 - **Registro:** bono de bienvenida de 100 puntos.
 - **Ranking del mes:** puntos ganados por entregas y campañas desde el día 1 del mes.
 - El saldo es la suma de todos los movimientos de la billetera; un canje o un
@@ -129,12 +160,14 @@ backend/
     server.js                  Servidor Express: API + páginas
     db.js                      Conexión a MySQL
     utilidades.js              Validaciones y errores compartidos
-    middlewares/auth.js        Protege rutas de usuario y de administrador
+    bitacora.js                Guarda cada acción en la bitácora
+    middlewares/auth.js        Roles: revisa sesión, rol y cuenta activa en cada petición
     rutas/
       auth.js                  Registro, login, logout
       estado.js                GET /api/estado: todos los datos del área privada
       usuario.js               Campañas, foro, canjes, perfil
-      admin.js                 Todo lo del panel del administrador (incluye registrar entregas)
+      admin.js                 Panel de acopio: entregas, anulaciones, asistencia, canjes
+      super.js                 Coordinación: cuentas, catálogo, acopio, campañas, foro, bitácora
   .env.example                 Configuración de ejemplo
 frontend/
   assets/                      Íconos e imágenes
@@ -144,10 +177,12 @@ frontend/
     pages/                     registro.js, login.js
     app/                       datos.js + un archivo por página del usuario
     admin/                     Un archivo por página del administrador
+    super/                     Un archivo por página del superusuario
   pages/
     auth/                      registro.html, login.html
     app/                       Área del usuario
-    admin/                     Panel del administrador
+    admin/                     Panel de acopio (administrador y superusuario)
+    super/                     Panel de coordinación (solo superusuario)
 ```
 
 ## API
@@ -166,12 +201,19 @@ mensaje debajo de ese campo.
 | `POST /api/ideas` · `/api/ideas/:id/voto` · `/api/ideas/:id/comentarios` | usuario | Foro |
 | `POST /api/canjes` | usuario | Canjear recompensa |
 | `PUT /api/perfil` | usuario | Editar perfil |
-| `GET /api/admin/resumen` | admin | Números del panel |
-| `GET /api/admin/entregas/opciones` | admin | Personas, materiales, puntos y campañas para el formulario |
-| `GET /api/admin/entregas?buscar=` · `POST /api/admin/entregas` | admin | Historial y registrar entrega (acredita los puntos) |
-| `GET /api/admin/campanias` · `POST .../:id/aprobar` · `.../:id/rechazar` · `.../:id/asistencia` | admin | Campañas |
-| `GET /api/admin/canjes` · `POST .../:id/entregar` | admin | Canjes |
-| `GET /api/admin/usuarios` · `POST .../:id/ajuste` | admin | Usuarios y ajustes de puntos |
+| `GET /api/admin/resumen` | admin, super | Números del panel de acopio |
+| `GET /api/admin/entregas/opciones` · `GET /api/admin/entregas?buscar=` · `POST /api/admin/entregas` | admin, super | Formulario, historial y registrar entrega (acredita los puntos) |
+| `POST /api/admin/entregas/:id/anular` | admin (lo suyo de hoy), super | Anular una entrega y descontar sus puntos |
+| `GET /api/admin/campanias` · `POST .../:id/asistencia` | admin, super | Confirmar asistencia |
+| `GET /api/admin/canjes` · `POST .../:id/entregar` | admin, super | Entregar canjes |
+| `GET /api/super/resumen` | super | Resumen general y actividad por administrador |
+| `GET/POST /api/super/cuentas` · `PUT .../:id/tipo` · `.../:id/activo` · `.../:id/password` · `POST .../:id/ajuste` | super | Cuentas |
+| `GET /api/super/catalogo` · `POST/PUT /api/super/recompensas` · `PUT .../:id/activa` · `PUT /api/super/materiales/:id` | super | Catálogo y materiales |
+| `POST /api/super/imagenes` | super | Subir imagen de producto (multipart, campo `imagen`) |
+| `GET/POST /api/super/acopio` · `PUT .../:id` · `PUT .../:id/activo` | super | Puntos de acopio |
+| `GET/POST /api/super/campanias` · `PUT/DELETE .../:id` · `POST .../:id/aprobar` · `.../:id/rechazar` | super | Campañas |
+| `GET /api/super/foro` · `DELETE /api/super/ideas/:id` · `DELETE /api/super/comentarios/:id` | super | Moderación del foro |
+| `GET /api/super/bitacora?buscar=` | super | Bitácora |
 
 ## Diseño
 
@@ -185,9 +227,11 @@ mensaje debajo de ese campo.
   recuerda cómo lo dejaste.
 - **Ilustraciones del catálogo:** `frontend/assets/images/recompensas/*.svg`,
   una por recompensa (columna `imagen` de la tabla `recompensas`). Son
-  ilustraciones originales, sin logotipos ni diseños de marca. Para usar una
-  foto propia, guárdala en esa carpeta y cambia el nombre del archivo en la
-  columna `imagen`.
+  ilustraciones originales, sin logotipos ni diseños de marca. El
+  superusuario puede **subir imágenes propias** desde el catálogo (PNG, JPG o
+  WebP de hasta 2 MB): se guardan en esa misma carpeta y quedan disponibles en
+  la lista. El servidor revisa que el archivo sea de verdad una imagen; SVG no
+  se acepta porque puede llevar código.
 
 ## Notas
 

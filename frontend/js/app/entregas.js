@@ -5,6 +5,7 @@
 AV.listo.then(() => {
 
   const entregas = AV.leer("entregas");
+  const validas = AV.entregasValidas();
   let filtro = "todos";
 
   document.querySelector("#codigo-reciclador").textContent = AV.leer("usuario").codigo;
@@ -18,9 +19,9 @@ AV.listo.then(() => {
     </li>`).join("");
 
   // ---------- Números ----------
-  document.querySelector("#total-entregas").textContent = AV.numero(entregas.length);
+  document.querySelector("#total-entregas").textContent = AV.numero(validas.length);
   document.querySelector("#total-kg").textContent = AV.numero(AV.kgReciclados());
-  document.querySelector("#total-puntos").textContent = AV.numero(entregas.reduce((t, e) => t + e.puntos, 0));
+  document.querySelector("#total-puntos").textContent = AV.numero(validas.reduce((t, e) => t + e.puntos, 0));
 
   // ---------- Filtros por material (solo los que ha entregado) ----------
   const materialesUsados = [...new Set(entregas.map((e) => e.material))];
@@ -43,12 +44,13 @@ AV.listo.then(() => {
       .sort((a, b) => b.fecha.localeCompare(a.fecha));
 
     document.querySelector("#historial").innerHTML = lista.map((e) => `
-      <tr>
+      <tr class="${e.anulada ? "fila-anulada" : ""}">
         <td>${AV.fecha(e.fecha)}</td>
-        <td>${AV.esc(AV.MATERIALES[e.material].nombre)}</td>
+        <td>${AV.esc(AV.MATERIALES[e.material].nombre)}
+          ${e.anulada ? `<div>${AV.etiquetaEstado("Anulada")} <span class="nota">${AV.esc(e.motivo || "")}</span></div>` : ""}</td>
         <td class="numero">${AV.numero(e.kg)}</td>
         <td>${AV.esc(AV.nombreLugar(e))}</td>
-        <td class="numero puntos-mas">+${AV.numero(e.puntos)}</td>
+        <td class="numero ${e.anulada ? "" : "puntos-mas"}">${e.anulada ? "0" : "+" + AV.numero(e.puntos)}</td>
       </tr>`).join("") ||
       `<tr><td colspan="5" class="vacio">Aún no tienes entregas. Lleva tu material a un <a class="card__enlace" href="acopio.html">punto de acopio</a>.</td></tr>`;
   }

@@ -1,4 +1,4 @@
-// Resumen del administrador: entregas de hoy, pendientes e impacto de la comunidad.
+// Resumen de acopio: lo de hoy y lo pendiente (canjes por entregar, asistencias por confirmar).
 
 ADMIN.listo.then(async () => {
   let r;
@@ -11,18 +11,16 @@ ADMIN.listo.then(async () => {
 
   document.querySelector("#n-entregas-hoy").textContent = AV.numero(r.entregasHoy);
   document.querySelector("#n-kg-hoy").textContent = AV.numero(r.kgHoy);
-  document.querySelector("#n-propuestas").textContent = AV.numero(r.propuestasPendientes);
+  document.querySelector("#n-mias-hoy").textContent = AV.numero(r.misEntregasHoy);
   document.querySelector("#n-canjes").textContent = AV.numero(r.canjesPorEntregar);
-  document.querySelector("#n-usuarios").textContent = AV.numero(r.usuarios);
-  document.querySelector("#n-kg").textContent = AV.numero(r.kgTotal);
-  document.querySelector("#n-puntos").textContent = AV.numero(r.puntosOtorgados);
+  document.querySelector("#n-asistencias").textContent = AV.numero(r.asistenciasPorConfirmar);
 
   document.querySelector("#ultimas").innerHTML = r.ultimas.map((e) => `
-    <tr>
+    <tr class="${e.anulada ? "fila-anulada" : ""}">
       <td>${AV.fecha(e.fecha)}</td>
       <td>${AV.esc(e.usuario)}</td>
-      <td>${AV.esc(e.material)}</td>
+      <td>${AV.esc(e.material)}${e.anulada ? " " + AV.etiquetaEstado("Anulada") : ""}</td>
       <td class="numero">${AV.numero(e.kg)}</td>
-      <td class="numero puntos-mas">+${AV.numero(e.puntos)}</td>
+      <td class="numero ${e.anulada ? "" : "puntos-mas"}">${e.anulada ? "0" : "+" + AV.numero(e.puntos)}</td>
     </tr>`).join("") || `<tr><td colspan="5" class="vacio">Aún no hay entregas registradas.</td></tr>`;
 });

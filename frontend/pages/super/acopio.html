@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es-MX">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Puntos de acopio | Algoritmo Verde</title>
+  <meta name="description" content="Gestiona los puntos de acopio: ubicación, horario y materiales que reciben.">
+  <link rel="icon" href="../../assets/icons/favicon.ico">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" integrity="sha512-DTOQO9RWCH3ppGqcWaEA1BIZOC6xxalwEsw9c2QQeAIftl+Vegovlnee1c9QX4TctnWMn13TZye+giMm8e2LwA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <link rel="stylesheet" href="../../css/main.css">
+  <link rel="stylesheet" href="../../css/pages/app.css">
+  <!-- Aplica el menú plegado antes de dibujar la página (si no, se ve cómo se pliega al cargar). -->
+  <script>try { if (localStorage.getItem("algoritmo-verde:menu-plegado") === "1") document.documentElement.classList.add("menu-plegado"); } catch (e) {}</script>
+  <script src="../../js/components/api.js" defer></script>
+  <script src="../../js/components/avisos.js" defer></script>
+  <script src="../../js/components/validacion.js" defer></script>
+  <script src="../../js/components/admin-layout.js" defer></script>
+  <script src="../../js/super/acopio.js" defer></script>
+</head>
+
+<body class="pagina-app" data-pagina="super-acopio" data-rol="super">
+
+  <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
+
+  <!-- Menú lateral: lo dibuja js/components/admin-layout.js según el rol -->
+  <aside class="sidebar" id="sidebar"></aside>
+
+  <main class="app-main" id="contenido">
+    <div class="app-contenido">
+
+      <header class="app-cabecera">
+        <div>
+          <h1>Puntos de acopio</h1>
+          <p>Dónde se recibe el material, en qué horario y qué materiales acepta cada lugar.</p>
+        </div>
+        <button class="btn btn--primario" type="button" id="boton-nuevo-punto"><i class="fa-solid fa-plus"></i> Nuevo punto</button>
+      </header>
+
+      <section class="card">
+        <table class="tabla">
+          <thead><tr><th>Punto</th><th>Horario</th><th>Recibe</th><th class="numero">Entregas</th><th>Estado</th><th></th></tr></thead>
+          <tbody id="lista-puntos"></tbody>
+        </table>
+        <p class="nota-ayuda" style="margin-top:14px">Un punto desactivado ya no aparece para los usuarios ni en el registro de entregas, pero conserva su historial.</p>
+      </section>
+
+      <dialog class="modal modal--ancho" id="modal-punto" aria-labelledby="modal-punto-titulo">
+        <form id="formulario-punto" class="form-app" novalidate>
+          <h2 id="modal-punto-titulo">Nuevo punto de acopio</h2>
+          <p id="punto-detalle"></p>
+            <div class="campos-fila">
+            <div class="campo">
+              <label for="nombre">Nombre</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-location-dot" aria-hidden="true"></i>
+                <input type="text" id="nombre" name="nombre" maxlength="100" placeholder="Ej. Punto limpio Parque Kabah" required aria-describedby="error-nombre">
+              </div>
+              <small class="campo__error" id="error-nombre" aria-live="polite"></small>
+            </div>
+            <div class="campo">
+              <label for="horario">Horario</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-clock" aria-hidden="true"></i>
+                <input type="text" id="horario" name="horario" maxlength="80" placeholder="Ej. Sáb y dom · 9:00 a 14:00" required aria-describedby="error-horario">
+              </div>
+              <small class="campo__error" id="error-horario" aria-live="polite"></small>
+            </div>
+            </div>
+            <div class="campo">
+              <label for="direccion">Dirección</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-map" aria-hidden="true"></i>
+                <input type="text" id="direccion" name="direccion" maxlength="150" placeholder="Ej. Av. Kabah, SM 51, Cancún" required aria-describedby="error-direccion">
+              </div>
+              <small class="campo__error" id="error-direccion" aria-live="polite"></small>
+            </div>
+            <div class="campos-fila">
+            <div class="campo">
+              <label for="lat">Latitud</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
+                <input type="text" id="lat" name="lat" inputmode="decimal" placeholder="21.1488" required aria-describedby="error-lat">
+              </div><small class="campo__ayuda">En Google Maps: clic derecho sobre el lugar y copia las coordenadas. Puedes pegarlas aquí completas.</small>
+              <small class="campo__error" id="error-lat" aria-live="polite"></small>
+            </div>
+            <div class="campo">
+              <label for="lon">Longitud</label>
+              <div class="campo__control">
+                <i class="fa-solid fa-crosshairs" aria-hidden="true"></i>
+                <input type="text" id="lon" name="lon" inputmode="decimal" placeholder="-86.8547" required aria-describedby="error-lon">
+              </div>
+              <small class="campo__error" id="error-lon" aria-live="polite"></small>
+            </div>
+            </div>
+            <fieldset class="campo">
+              <legend>Materiales que recibe</legend>
+              <div class="casillas" id="casillas-materiales"></div>
+              <small class="campo__error" id="error-materiales" aria-live="polite"></small>
+            </fieldset>
+
+          <div class="modal__acciones">
+            <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
+            <button class="btn btn--primario" type="submit">Guardar</button>
+          </div>
+        </form>
+      </dialog>
+    </div>
+  </main>
+
+</body>
+</html>

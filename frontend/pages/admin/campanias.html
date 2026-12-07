@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Campañas | Administración · Algoritmo Verde</title>
-  <meta name="description" content="Aprueba las campañas propuestas y confirma la asistencia de los participantes.">
+  <title>Asistencia a campañas | Algoritmo Verde</title>
+  <meta name="description" content="Confirma quién asistió a las campañas para darle sus Eco-Puntos.">
   <link rel="icon" href="../../assets/icons/favicon.ico">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,16 +17,15 @@
   <script>try { if (localStorage.getItem("algoritmo-verde:menu-plegado") === "1") document.documentElement.classList.add("menu-plegado"); } catch (e) {}</script>
   <script src="../../js/components/api.js" defer></script>
   <script src="../../js/components/avisos.js" defer></script>
-  <script src="../../js/components/validacion.js" defer></script>
   <script src="../../js/components/admin-layout.js" defer></script>
   <script src="../../js/admin/campanias.js" defer></script>
 </head>
 
-<body class="pagina-app" data-pagina="campanias">
+<body class="pagina-app" data-pagina="admin-campanias">
 
   <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
 
-  <!-- Menú lateral: lo dibuja js/components/admin-layout.js -->
+  <!-- Menú lateral: lo dibuja js/components/admin-layout.js según el rol -->
   <aside class="sidebar" id="sidebar"></aside>
 
   <main class="app-main" id="contenido">
@@ -34,96 +33,15 @@
 
       <header class="app-cabecera">
         <div>
-          <h1>Campañas</h1>
-          <p>Aprueba las propuestas de la comunidad y confirma quién asistió para darle sus Eco-Puntos.</p>
+          <h1>Asistencia a campañas</h1>
+          <p>Confirma quién asistió a cada campaña que ya se realizó: así recibe sus Eco-Puntos por participar.</p>
         </div>
       </header>
 
       <section class="card">
-        <div class="card__cabecera">
-          <h2 class="card__titulo">Propuestas por revisar</h2>
-          <span class="campania__cupo" id="conteo-propuestas"></span>
-        </div>
-        <div class="grid-2" id="lista-propuestas"></div>
-      </section>
-
-      <section class="card">
-        <div class="card__cabecera">
-          <h2 class="card__titulo">Confirmar asistencia</h2>
-        </div>
-        <p class="nota-ayuda">Campañas que ya se realizaron y dan puntos por participar. En las de reciclaje los puntos llegan con cada entrega validada.</p>
+        <p class="nota-ayuda">Solo aparecen campañas que ya se realizaron y dan puntos por participar. En las de reciclaje los puntos llegan con cada entrega registrada.</p>
         <div id="lista-asistencia"></div>
       </section>
-
-      <section class="card">
-        <div class="card__cabecera">
-          <h2 class="card__titulo">Todas las campañas</h2>
-        </div>
-        <table class="tabla">
-          <thead><tr><th>Fecha</th><th>Campaña</th><th>Tipo</th><th>Organiza</th><th class="numero">Inscritos</th><th class="numero">Puntos</th><th>Estado</th></tr></thead>
-          <tbody id="todas-campanias"></tbody>
-        </table>
-      </section>
-
-      <dialog class="modal" id="modal-aprobar" aria-labelledby="modal-aprobar-titulo">
-        <form id="formulario-aprobar" class="form-app" novalidate>
-          <h2 id="modal-aprobar-titulo">Aprobar campaña</h2>
-          <p id="aprobar-detalle"></p>
-
-          <div class="campos-fila">
-            <div class="campo">
-              <label for="hora">Hora</label>
-              <div class="campo__control">
-                <i class="fa-solid fa-clock" aria-hidden="true"></i>
-                <input type="time" id="hora" name="hora" value="09:00" required aria-describedby="error-hora">
-              </div>
-              <small class="campo__error" id="error-hora" aria-live="polite"></small>
-            </div>
-            <div class="campo">
-              <label for="cupo">Cupo <span class="campo__opcional">(vacío = sin límite)</span></label>
-              <div class="campo__control">
-                <i class="fa-solid fa-users" aria-hidden="true"></i>
-                <input type="number" id="cupo" name="cupo" min="1" max="1000" step="1" placeholder="Sin límite" aria-describedby="error-cupo">
-              </div>
-              <small class="campo__error" id="error-cupo" aria-live="polite"></small>
-            </div>
-          </div>
-
-          <div class="campo">
-            <label for="extra" id="etiqueta-extra">Eco-Puntos extra</label>
-            <div class="campo__control">
-              <i class="fa-solid fa-coins" aria-hidden="true"></i>
-              <input type="number" id="extra" name="extra" min="0" max="500" step="1" required aria-describedby="error-extra">
-            </div>
-            <small class="campo__error" id="error-extra" aria-live="polite"></small>
-          </div>
-
-          <div class="modal__acciones">
-            <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
-            <button class="btn btn--primario" type="submit"><i class="fa-solid fa-check"></i> Aprobar y publicar</button>
-          </div>
-        </form>
-      </dialog>
-
-      <dialog class="modal" id="modal-rechazar" aria-labelledby="modal-rechazar-titulo">
-        <form id="formulario-rechazar" class="form-app" novalidate>
-          <h2 id="modal-rechazar-titulo">Rechazar propuesta</h2>
-          <p id="rechazar-detalle"></p>
-
-          <div class="campo">
-            <label for="motivo">Motivo (lo verá quien la propuso)</label>
-            <div class="campo__control campo__control--sin-icono">
-              <textarea id="motivo" name="motivo" maxlength="255" placeholder="Ej. Ya hay una campaña igual ese fin de semana." required aria-describedby="error-motivo"></textarea>
-            </div>
-            <small class="campo__error" id="error-motivo" aria-live="polite"></small>
-          </div>
-
-          <div class="modal__acciones">
-            <button class="btn btn--secundario" type="button" data-cerrar>Cancelar</button>
-            <button class="btn btn--peligro" type="submit">Rechazar</button>
-          </div>
-        </form>
-      </dialog>
     </div>
   </main>
 

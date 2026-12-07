@@ -56,6 +56,9 @@ function calcularPuntos(puntosMaterial, kg, campania) {
 // 12.0 -> "12", 3.5 -> "3.5"
 const kgTexto = (kg) => String(Number(kg));
 
+// 1240 -> "1,240" (para textos de la bitácora)
+const numeroTexto = (n) => Number(n).toLocaleString("es-MX");
+
 // Código de reciclador que el usuario muestra al entregar su material: id 2 -> "AV-00002".
 const codigoReciclador = (id) => "AV-" + String(id).padStart(5, "0");
 
@@ -63,5 +66,5 @@ module.exports = {
   ErrorApi, error400, error404, error409, async_,
   hoyISO, esFechaISO, texto,
   ROLES, validarNombre, normalizarTelefono, validarCorreo,
-  calcularPuntos, kgTexto, codigoReciclador,
+  calcularPuntos, kgTexto, codigoReciclador, numeroTexto,
 };

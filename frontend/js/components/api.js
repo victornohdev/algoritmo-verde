@@ -128,8 +128,10 @@ AV.activarMenuPlegable = function () {
 AV.etiquetaEstado = function (estado) {
   const clases = {
     "Entregado": "estado--ok", "Aprobada": "estado--ok", "Inscrito": "estado--ok", "Participaste": "estado--ok", "Asistió": "estado--ok",
+    "Activa": "estado--ok", "Activo": "estado--ok",
     "En revisión": "estado--revision", "Por recoger": "estado--revision",
-    "Rechazada": "estado--error",
+    "Rechazada": "estado--error", "Anulada": "estado--error", "De baja": "estado--error",
+    "Inactiva": "estado--neutro", "Inactivo": "estado--neutro",
     "Finalizada": "estado--neutro",
   };
   return `<span class="estado ${clases[estado] || "estado--neutro"}">${AV.esc(estado)}</span>`;

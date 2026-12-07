@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Resumen | Administración · Algoritmo Verde</title>
-  <meta name="description" content="Resumen de la actividad de Algoritmo Verde para el administrador.">
+  <title>Resumen de acopio | Algoritmo Verde</title>
+  <meta name="description" content="Entregas de hoy y pendientes del punto de acopio.">
   <link rel="icon" href="../../assets/icons/favicon.ico">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -21,11 +21,11 @@
   <script src="../../js/admin/inicio.js" defer></script>
 </head>
 
-<body class="pagina-app" data-pagina="inicio">
+<body class="pagina-app" data-pagina="admin-inicio">
 
   <a class="saltar-contenido" href="#contenido">Saltar al contenido</a>
 
-  <!-- Menú lateral: lo dibuja js/components/admin-layout.js -->
+  <!-- Menú lateral: lo dibuja js/components/admin-layout.js según el rol -->
   <aside class="sidebar" id="sidebar"></aside>
 
   <main class="app-main" id="contenido">
@@ -33,8 +33,8 @@
 
       <header class="app-cabecera">
         <div>
-          <h1>Panel de administración</h1>
-          <p>Registra las entregas de material, revisa campañas y gestiona los Eco-Puntos de la comunidad.</p>
+          <h1>Panel de acopio</h1>
+          <p>Registra las entregas de material, entrega canjes y confirma asistencias.</p>
         </div>
       </header>
 
@@ -48,38 +48,30 @@
         </div>
       </section>
 
-      <section class="grid-4" aria-label="Hoy y pendientes">
+      <section class="grid-3" aria-label="Hoy">
         <a class="card stat stat--enlace" href="entregas.html">
           <span class="stat__icono"><i class="fa-solid fa-recycle"></i></span>
-          <div><span class="stat__valor" id="n-entregas-hoy"></span><span class="stat__etiqueta">entregas hoy</span></div>
+          <div><span class="stat__valor" id="n-entregas-hoy">—</span><span class="stat__etiqueta">entregas hoy (todos)</span></div>
         </a>
         <a class="card stat stat--enlace" href="entregas.html">
           <span class="stat__icono"><i class="fa-solid fa-weight-hanging"></i></span>
-          <div><span class="stat__valor" id="n-kg-hoy"></span><span class="stat__etiqueta">kg recibidos hoy</span></div>
+          <div><span class="stat__valor" id="n-kg-hoy">—</span><span class="stat__etiqueta">kg recibidos hoy</span></div>
         </a>
-        <a class="card stat stat--enlace" href="campanias.html">
-          <span class="stat__icono stat__icono--acento"><i class="fa-solid fa-flag"></i></span>
-          <div><span class="stat__valor" id="n-propuestas"></span><span class="stat__etiqueta">propuestas de campaña</span></div>
-        </a>
-        <a class="card stat stat--enlace" href="canjes.html">
-          <span class="stat__icono stat__icono--acento"><i class="fa-solid fa-gift"></i></span>
-          <div><span class="stat__valor" id="n-canjes"></span><span class="stat__etiqueta">canjes por entregar</span></div>
+        <a class="card stat stat--enlace" href="entregas.html">
+          <span class="stat__icono"><i class="fa-solid fa-user-check"></i></span>
+          <div><span class="stat__valor" id="n-mias-hoy">—</span><span class="stat__etiqueta">entregas que registraste hoy</span></div>
         </a>
       </section>
 
-      <section class="grid-3" aria-label="Impacto">
-        <div class="card stat">
-          <span class="stat__icono"><i class="fa-solid fa-users"></i></span>
-          <div><span class="stat__valor" id="n-usuarios"></span><span class="stat__etiqueta">usuarios registrados</span></div>
-        </div>
-        <div class="card stat">
-          <span class="stat__icono"><i class="fa-solid fa-weight-hanging"></i></span>
-          <div><span class="stat__valor" id="n-kg"></span><span class="stat__etiqueta">kg reciclados en total</span></div>
-        </div>
-        <div class="card stat">
-          <span class="stat__icono"><i class="fa-solid fa-coins"></i></span>
-          <div><span class="stat__valor" id="n-puntos"></span><span class="stat__etiqueta">Eco-Puntos otorgados</span></div>
-        </div>
+      <section class="grid-2" aria-label="Pendientes">
+        <a class="card stat stat--enlace" href="canjes.html">
+          <span class="stat__icono stat__icono--acento"><i class="fa-solid fa-gift"></i></span>
+          <div><span class="stat__valor" id="n-canjes">—</span><span class="stat__etiqueta">canjes por entregar</span></div>
+        </a>
+        <a class="card stat stat--enlace" href="campanias.html">
+          <span class="stat__icono stat__icono--acento"><i class="fa-solid fa-clipboard-check"></i></span>
+          <div><span class="stat__valor" id="n-asistencias">—</span><span class="stat__etiqueta">asistencias por confirmar</span></div>
+        </a>
       </section>
 
       <section class="card">
@@ -88,7 +80,7 @@
           <a class="card__enlace" href="entregas.html">Ver todas</a>
         </div>
         <table class="tabla">
-          <thead><tr><th>Fecha</th><th>Usuario</th><th>Material</th><th class="numero">Kg</th><th class="numero">Puntos</th></tr></thead>
+          <thead><tr><th>Fecha</th><th>Persona</th><th>Material</th><th class="numero">Kg</th><th class="numero">Puntos</th></tr></thead>
           <tbody id="ultimas"></tbody>
         </table>
       </section>

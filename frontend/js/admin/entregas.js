@@ -143,17 +143,59 @@ ADMIN.listo.then(async () => {
       mostrarAviso(error.message, "error");
     }
 
+    historial = entregas;
     document.querySelector("#lista-entregas").innerHTML = entregas.map((e) => `
-      <tr>
+      <tr class="${e.anulada ? "fila-anulada" : ""}">
         <td>${AV.fecha(e.fecha)}</td>
         <td><strong>${AV.esc(e.usuario)}</strong><div class="nota">${e.codigo}</div></td>
-        <td>${AV.esc(e.material)}</td>
+        <td>${AV.esc(e.material)}${e.anulada ? `<div>${AV.etiquetaEstado("Anulada")} <span class="nota">${AV.esc(e.motivo || "")}</span></div>` : ""}</td>
         <td class="numero">${AV.numero(e.kg)}</td>
         <td>${AV.esc(e.lugar)}</td>
-        <td class="numero puntos-mas">+${AV.numero(e.puntos)}</td>
+        <td class="numero ${e.anulada ? "" : "puntos-mas"}">${e.anulada ? "0" : "+" + AV.numero(e.puntos)}</td>
         <td class="nota">${AV.esc(e.registro)}</td>
-      </tr>`).join("") || `<tr><td colspan="7" class="vacio">No hay entregas${buscarHistorial.value ? " que coincidan" : " registradas"}.</td></tr>`;
+        <td class="numero">${e.puedeAnular ? `<button class="btn btn--secundario btn--sm" type="button" data-anular="${e.id}">Anular</button>` : ""}</td>
+      </tr>`).join("") || `<tr><td colspan="8" class="vacio">No hay entregas${buscarHistorial.value ? " que coincidan" : " registradas"}.</td></tr>`;
   }
+
+  // ---------- Anular (errores de captura) ----------
+  // El administrador solo puede anular lo que registró hoy; la coordinación, cualquier entrega.
+  let historial = [];
+  let porAnular = null;
+  const modalAnular = document.querySelector("#modal-anular");
+  const formAnular = document.querySelector("#formulario-anular");
+
+  document.querySelector("#nota-anular").textContent = ADMIN.esSuper
+    ? "Como coordinación puedes anular cualquier entrega. Los puntos se descuentan de la billetera de la persona."
+    : "Puedes anular las entregas que registraste hoy, si te equivocaste. Para otras, pide a la coordinación que la anule.";
+
+  document.querySelector("#lista-entregas").addEventListener("click", (evento) => {
+    const boton = evento.target.closest("[data-anular]");
+    if (!boton) return;
+    porAnular = historial.find((e) => e.id === Number(boton.dataset.anular));
+    document.querySelector("#anular-detalle").textContent =
+      `${porAnular.usuario} (${porAnular.codigo}) · ${porAnular.material} ${AV.numero(porAnular.kg)} kg. Se le descontarán ${AV.numero(porAnular.puntos)} Eco-Puntos.`;
+    limpiarAnular();
+    ADMIN.abrirModal(modalAnular);
+  });
+
+  const limpiarAnular = activarValidacion(formAnular, {
+    motivo(valor) {
+      return valor.trim().length < 5 ? "Explica el motivo (mínimo 5 caracteres)." : "";
+    },
+  }, async (datos) => {
+    const boton = formAnular.querySelector("[type=submit]");
+    boton.disabled = true;
+    try {
+      const r = await AV.api("POST", `/api/admin/entregas/${porAnular.id}/anular`, datos);
+      modalAnular.close();
+      mostrarAviso(`Entrega anulada: se descontaron ${AV.numero(r.puntos)} Eco-Puntos a ${r.usuario}.`);
+      cargarHistorial();
+    } catch (error) {
+      AV.mostrarErrorServidor(formAnular, error);
+    } finally {
+      boton.disabled = false;
+    }
+  });
 
   // Espera a que se deje de escribir para no pedir al servidor en cada tecla.
   buscarHistorial.addEventListener("input", () => {

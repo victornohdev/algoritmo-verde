@@ -86,7 +86,7 @@ AV.listo.then(() => {
 
   // ---------- Números y medallas ----------
   function dibujarLogros() {
-    const entregas = AV.leer("entregas");
+    const entregas = AV.entregasValidas();
     const inscripciones = AV.leer("inscripciones");
     const ideasPropias = AV.leer("ideasPropias");
     const kg = AV.kgReciclados();
@@ -123,7 +123,7 @@ AV.listo.then(() => {
   function dibujarBitacora() {
     const eventos = [];
 
-    AV.leer("entregas").forEach((e) => eventos.push({
+    AV.entregasValidas().forEach((e) => eventos.push({
       fecha: e.fecha, icono: "fa-recycle",
       texto: `Entregaste ${AV.numero(e.kg)} kg de ${e.material === "pet" ? "PET" : AV.MATERIALES[e.material].nombre.toLowerCase()}`,
       detalle: `${AV.nombreLugar(e)} · +${AV.numero(e.puntos)} Eco-Puntos`,
