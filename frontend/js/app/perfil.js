@@ -2,7 +2,6 @@
 // Espera a que lleguen los datos del servidor (ver datos.js).
 AV.listo.then(() => {
 
-  const ROLES = { estudiante: "Estudiante", docente: "Docente", personal: "Personal del plantel", externo: "Persona externa" };
   const formularioPerfil = document.querySelector("#formulario-perfil");
   const datosPerfil = document.querySelector("#datos-perfil");
   const botonEditar = document.querySelector("#boton-editar");
@@ -12,11 +11,11 @@ AV.listo.then(() => {
     const u = AV.leer("usuario");
     document.querySelector("#perfil-avatar").textContent = AV.iniciales(u.nombre);
     document.querySelector("#perfil-nombre").textContent = u.nombre;
-    document.querySelector("#perfil-subtitulo").textContent = `${ROLES[u.rol]} · Miembro desde el ${AV.fecha(u.miembroDesde)}`;
+    document.querySelector("#perfil-subtitulo").textContent = `${u.ocupacionNombre} · Miembro desde el ${AV.fecha(u.miembroDesde)}`;
     datosPerfil.innerHTML = `
       <dt>Correo</dt><dd>${AV.esc(u.correo)}</dd>
       <dt>Teléfono</dt><dd>${AV.esc(u.telefono)}</dd>
-      <dt>Carrera o área</dt><dd>${u.carrera ? AV.esc(u.carrera) : "Sin especificar"}</dd>`;
+      <dt>Carrera</dt><dd>${u.carrera ? AV.esc(u.carrera) : "Ninguna"}</dd>`;
   }
 
   function mostrarFormulario(editar) {
@@ -25,10 +24,16 @@ AV.listo.then(() => {
     botonEditar.hidden = editar;
     if (editar) {
       const u = AV.leer("usuario");
-      for (const campo of ["nombre", "telefono", "correo", "carrera"]) formularioPerfil.elements[campo].value = u[campo];
+      for (const campo of ["nombre", "telefono", "correo"]) formularioPerfil.elements[campo].value = u[campo];
+      formularioPerfil.carrera.value = u.carreraId ?? "";
       formularioPerfil.nombre.focus();
     }
   }
+
+  // La lista de carreras sale de la tabla carreras de la base de datos.
+  AV.catalogos()
+    .then(({ carreras }) => AV.llenarSelect(formularioPerfil.carrera, carreras.map((c) => [c.id, c.nombre])))
+    .catch((error) => mostrarAviso(error.message, "error"));
 
   botonEditar.addEventListener("click", () => mostrarFormulario(true));
 
@@ -59,9 +64,6 @@ AV.listo.then(() => {
       if (valor === "") return "Escribe tu correo electrónico.";
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) return "Escribe un correo válido.";
       return "";
-    },
-    carrera(valor) {
-      return valor.trim().length < 3 ? "Escribe tu carrera o área." : "";
     },
   }, async (datos) => {
     const boton = formularioPerfil.querySelector("[type=submit]");

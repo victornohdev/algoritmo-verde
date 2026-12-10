@@ -37,12 +37,13 @@ async function recompensas() {
 // Campañas aprobadas, con cuántos inscritos tienen y si el usuario está inscrito.
 async function campanias(usuarioId) {
   const filas = await consulta(`
-    SELECT c.id, c.titulo, c.tipo, c.fecha, DATE_FORMAT(c.hora, '%k:%i') AS hora, c.lugar, c.descripcion,
+    SELECT c.id, c.titulo, t.nombre AS tipo, c.fecha, DATE_FORMAT(c.hora, '%k:%i') AS hora, c.lugar, c.descripcion,
            c.cupo, c.puntos_extra AS extra,
            COALESCE(u.nombre, 'Coordinación Algoritmo Verde') AS organiza,
            (SELECT COUNT(*) FROM inscripciones i WHERE i.campania_id = c.id) AS inscritos,
            EXISTS (SELECT 1 FROM inscripciones i WHERE i.campania_id = c.id AND i.usuario_id = ?) AS inscrito
     FROM campanias c
+    JOIN tipos_campania t ON t.id = c.tipo_id
     LEFT JOIN usuarios u ON u.id = c.propuesta_por
     WHERE c.estado = 'Aprobada'
     ORDER BY c.fecha`, [usuarioId]);
@@ -55,9 +56,9 @@ async function ranking(usuarioId) {
   const filas = await consulta(`
     SELECT u.id, u.nombre, COALESCE(u.carrera, '') AS carrera,
            COALESCE(SUM(CASE WHEN m.tipo IN ('entrega', 'campania', 'anulacion') AND m.fecha >= ? THEN m.puntos END), 0) AS puntos
-    FROM usuarios u
+    FROM v_usuarios u
     LEFT JOIN movimientos m ON m.usuario_id = u.id
-    WHERE u.tipo = 'usuario' AND u.activo = 1
+    WHERE u.rol = 'usuario' AND u.activo = 1
     GROUP BY u.id
     ORDER BY puntos DESC, u.nombre`, [inicioMes]);
 
@@ -71,7 +72,9 @@ async function ranking(usuarioId) {
 
 async function usuario(id) {
   const [u] = await consulta(
-    "SELECT nombre, correo, telefono, rol, tipo, COALESCE(carrera, '') AS carrera, DATE(creado_en) AS miembroDesde FROM usuarios WHERE id = ?", [id]);
+    `SELECT nombre, correo, telefono, rol, ocupacion, ocupacion_nombre AS ocupacionNombre, carrera_id AS carreraId, COALESCE(carrera, '') AS carrera,
+            DATE(creado_en) AS miembroDesde
+     FROM v_usuarios WHERE id = ?`, [id]);
   return { ...u, codigo: codigoReciclador(id) };
 }
 
@@ -79,8 +82,8 @@ async function entregas(id) {
   return consulta(`
     SELECT id, fecha, material_id AS material, kg, COALESCE(punto_id, '') AS lugar,
            COALESCE(campania_id, '') AS campania, puntos,
-           anulada = 1 AS anulada, motivo_anulacion AS motivo
-    FROM entregas WHERE usuario_id = ? ORDER BY fecha DESC, id DESC`, [id]);
+           anulada, motivo_anulacion AS motivo
+    FROM v_entregas WHERE usuario_id = ? ORDER BY fecha DESC, id DESC`, [id]);
 }
 
 async function movimientos(id) {
@@ -89,8 +92,10 @@ async function movimientos(id) {
 
 async function propuestas(id) {
   return consulta(`
-    SELECT titulo, tipo, fecha, lugar, descripcion, DATE(creada_en) AS enviada, estado, motivo_rechazo AS motivo
-    FROM campanias WHERE propuesta_por = ? ORDER BY creada_en DESC`, [id]);
+    SELECT c.titulo, t.nombre AS tipo, c.fecha, c.lugar, c.descripcion, DATE(c.creada_en) AS enviada,
+           c.estado, c.motivo_rechazo AS motivo
+    FROM campanias c JOIN tipos_campania t ON t.id = c.tipo_id
+    WHERE c.propuesta_por = ? ORDER BY c.creada_en DESC`, [id]);
 }
 
 async function canjes(id) {
@@ -100,9 +105,11 @@ async function canjes(id) {
 // Ideas del foro con su total de votos y sus comentarios.
 async function ideas() {
   const lista = await consulta(`
-    SELECT i.id, i.titulo, i.categoria, i.descripcion, DATE(i.creada_en) AS fecha, u.nombre AS autor, i.usuario_id,
+    SELECT i.id, i.titulo, ci.nombre AS categoria, i.descripcion, DATE(i.creada_en) AS fecha, u.nombre AS autor, i.usuario_id,
            (SELECT COUNT(*) FROM votos v WHERE v.idea_id = i.id) AS votos
-    FROM ideas i JOIN usuarios u ON u.id = i.usuario_id
+    FROM ideas i
+    JOIN usuarios u         ON u.id = i.usuario_id
+    JOIN categorias_idea ci ON ci.id = i.categoria_id
     ORDER BY i.creada_en DESC`);
   const comentarios = await consulta(`
     SELECT c.idea_id, u.nombre AS autor, DATE(c.creado_en) AS fecha, c.texto

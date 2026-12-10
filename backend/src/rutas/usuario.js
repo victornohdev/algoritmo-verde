@@ -8,6 +8,7 @@ const {
   async_, error400, error404, error409, texto, hoyISO, esFechaISO,
   validarNombre, normalizarTelefono, validarCorreo,
 } = require("../utilidades");
+const catalogos = require("../catalogos");
 
 const router = express.Router();
 
@@ -47,8 +48,6 @@ router.delete("/campanias/:id/inscripcion", async_(async (req, res) => {
 }));
 
 // POST /api/campanias  (propuesta: queda "En revisión" hasta que el administrador la apruebe)
-const TIPOS_CAMPANIA = ["Reciclaje", "Reforestación", "Limpieza", "Taller"];
-
 router.post("/campanias", async_(async (req, res) => {
   const titulo = texto(req.body.titulo);
   const tipo = texto(req.body.tipo);
@@ -57,20 +56,18 @@ router.post("/campanias", async_(async (req, res) => {
   const descripcion = texto(req.body.descripcion);
 
   if (titulo.length < 5 || titulo.length > 80) throw error400("El nombre debe tener entre 5 y 80 caracteres.", "titulo");
-  if (!TIPOS_CAMPANIA.includes(tipo)) throw error400("Elige el tipo de campaña.", "tipo");
+  const tipoId = await catalogos.idDe("tipoCampania", tipo, "tipo", "Elige el tipo de campaña.");
   if (!esFechaISO(fecha) || fecha <= hoyISO()) throw error400("La fecha debe ser a partir de mañana.", "fecha");
   if (lugar.length < 3 || lugar.length > 100) throw error400("Escribe dónde será.", "lugar");
   if (descripcion.length < 20 || descripcion.length > 400) throw error400("La descripción debe tener entre 20 y 400 caracteres.", "descripcion");
 
   await consulta(
-    "INSERT INTO campanias (titulo, tipo, fecha, lugar, descripcion, propuesta_por) VALUES (?, ?, ?, ?, ?, ?)",
-    [titulo, tipo, fecha, lugar, descripcion, req.session.usuario.id]);
+    "INSERT INTO campanias (titulo, tipo_id, fecha, lugar, descripcion, propuesta_por) VALUES (?, ?, ?, ?, ?, ?)",
+    [titulo, tipoId, fecha, lugar, descripcion, req.session.usuario.id]);
   res.status(201).json({ ok: true });
 }));
 
 // ---------- Foro ----------
-
-const CATEGORIAS = ["Reciclaje", "Reducción de plástico", "Residuos orgánicos", "Reforestación", "Energía", "Otro"];
 
 // POST /api/ideas
 router.post("/ideas", async_(async (req, res) => {
@@ -79,12 +76,12 @@ router.post("/ideas", async_(async (req, res) => {
   const descripcion = texto(req.body.descripcion);
 
   if (titulo.length < 10 || titulo.length > 100) throw error400("El título debe tener entre 10 y 100 caracteres.", "titulo");
-  if (!CATEGORIAS.includes(categoria)) throw error400("Elige una categoría.", "categoria");
+  const categoriaId = await catalogos.idDe("categoriaIdea", categoria, "categoria", "Elige una categoría.");
   if (descripcion.length < 30 || descripcion.length > 600) throw error400("La descripción debe tener entre 30 y 600 caracteres.", "descripcion");
 
   const r = await consulta(
-    "INSERT INTO ideas (usuario_id, titulo, categoria, descripcion) VALUES (?, ?, ?, ?)",
-    [req.session.usuario.id, titulo, categoria, descripcion]);
+    "INSERT INTO ideas (usuario_id, categoria_id, titulo, descripcion) VALUES (?, ?, ?, ?)",
+    [req.session.usuario.id, categoriaId, titulo, descripcion]);
   res.status(201).json({ ok: true, id: r.insertId });
 }));
 
@@ -127,6 +124,7 @@ router.post("/canjes", async_(async (req, res) => {
     if (!r) throw error404("La recompensa no existe.");
 
     // Se bloquea al usuario para que dos canjes al mismo tiempo no dejen el saldo negativo.
+    // (El saldo se suma aquí mismo, dentro de la transacción, después del bloqueo.)
     await con.execute("SELECT id FROM usuarios WHERE id = ? FOR UPDATE", [usuarioId]);
     const [[{ saldo }]] = await con.execute("SELECT COALESCE(SUM(puntos), 0) AS saldo FROM movimientos WHERE usuario_id = ?", [usuarioId]);
     if (saldo < r.puntos) throw error400("No te alcanzan los Eco-Puntos.");
@@ -144,23 +142,23 @@ router.post("/canjes", async_(async (req, res) => {
 
 // ---------- Perfil ----------
 
-// PUT /api/perfil  { nombre, telefono, correo, carrera }
+// PUT /api/perfil  { nombre, telefono, correo, carrera }   carrera = id del catálogo o "" (ninguna)
 router.put("/perfil", async_(async (req, res) => {
   const id = req.session.usuario.id;
   const nombre = texto(req.body.nombre);
   let telefono = texto(req.body.telefono);
   const correo = texto(req.body.correo).toLowerCase();
-  const carrera = texto(req.body.carrera);
+  const carrera = String(req.body.carrera ?? "").trim();
 
   validarNombre(nombre);
   telefono = normalizarTelefono(telefono);
   validarCorreo(correo);
-  if (carrera.length < 3 || carrera.length > 80) throw error400("Escribe tu carrera o área.", "carrera");
+  const carreraId = carrera === "" ? null : await catalogos.idDe("carrera", Number(carrera), "carrera", "Elige una carrera de la lista.");
 
   const otro = await consulta("SELECT id FROM usuarios WHERE correo = ? AND id <> ?", [correo, id]);
   if (otro.length) throw error409("Ya hay otra cuenta con este correo.", "correo");
 
-  await consulta("UPDATE usuarios SET nombre = ?, telefono = ?, correo = ?, carrera = ? WHERE id = ?", [nombre, telefono, correo, carrera, id]);
+  await consulta("UPDATE usuarios SET nombre = ?, telefono = ?, correo = ?, carrera_id = ? WHERE id = ?", [nombre, telefono, correo, carreraId, id]);
   req.session.usuario.nombre = nombre;
   res.json({ ok: true });
 }));

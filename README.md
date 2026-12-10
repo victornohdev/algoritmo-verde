@@ -150,6 +150,31 @@ Reglas de seguridad:
 - El saldo es la suma de todos los movimientos de la billetera; un canje o un
   ajuste nunca puede dejarlo negativo.
 
+## Base de datos
+
+`backend/database/schema.sql` crea 20 tablas, 3 vistas y 3 triggers.
+
+- **Catálogos:** `roles` (usuario, admin, super), `ocupaciones`, `carreras`,
+  `tipos_campania` y `categorias_idea`. Los formularios llenan sus listas con
+  ellos (`GET /api/catalogos`); agregar una carrera es un `INSERT`, no un cambio
+  de código.
+- **`usuarios`** guarda solo los datos de la persona y sus llaves foráneas
+  (`rol_id`, `ocupacion_id`, `carrera_id`).
+- **`anulaciones`** (1 a 1 con `entregas`): las entregas anuladas viven aparte,
+  así `entregas` no carga columnas vacías.
+- **Llaves foráneas con nombre** (`fk_tabla_columna`) y regla de borrado según el
+  caso: `RESTRICT` en el historial (entregas, movimientos, canjes, anulaciones),
+  `CASCADE` en lo que no vale sin su dueño (votos, comentarios, inscripciones) y
+  `SET NULL` en referencias informativas (bitácora, quién propuso una campaña).
+- **Índices** para las consultas frecuentes: saldo e historial por persona,
+  ranking del mes, resumen del día, campañas próximas, canjes por entregar.
+- **`CHECK`**: teléfono de 10 dígitos, kilos entre 0 y 500, puntos positivos,
+  coordenadas dentro de Quintana Roo, toda entrega con lugar.
+- **Vistas:** `v_saldos` (saldo = suma de movimientos), `v_usuarios` (persona con
+  rol, ocupación y carrera, sin la contraseña) y `v_entregas` (entrega + anulación).
+- **Triggers:** solo el personal registra o anula entregas, y solo las cuentas de
+  usuario reciclan y canjean, aunque alguien se salte el backend.
+
 ## Estructura
 
 ```
@@ -161,9 +186,11 @@ backend/
     db.js                      Conexión a MySQL
     utilidades.js              Validaciones y errores compartidos
     bitacora.js                Guarda cada acción en la bitácora
+    catalogos.js               Lee las tablas catálogo y traduce claves a llaves foráneas
     middlewares/auth.js        Roles: revisa sesión, rol y cuenta activa en cada petición
     rutas/
       auth.js                  Registro, login, logout
+      catalogos.js             GET /api/catalogos: listas de los formularios
       estado.js                GET /api/estado: todos los datos del área privada
       usuario.js               Campañas, foro, canjes, perfil
       admin.js                 Panel de acopio: entregas, anulaciones, asistencia, canjes
@@ -195,6 +222,7 @@ mensaje debajo de ese campo.
 | --- | --- | --- |
 | `POST /api/auth/registro` | público | Crear cuenta (inicia sesión) |
 | `POST /api/auth/login` · `POST /api/auth/logout` · `GET /api/auth/sesion` | público | Sesión |
+| `GET /api/catalogos` | público | Roles, ocupaciones, carreras, tipos de campaña y categorías de ideas |
 | `GET /api/estado` | usuario | Todos los datos del área privada |
 | `POST` / `DELETE /api/campanias/:id/inscripcion` | usuario | Inscribirse / cancelar |
 | `POST /api/campanias` | usuario | Proponer campaña |
@@ -207,7 +235,7 @@ mensaje debajo de ese campo.
 | `GET /api/admin/campanias` · `POST .../:id/asistencia` | admin, super | Confirmar asistencia |
 | `GET /api/admin/canjes` · `POST .../:id/entregar` | admin, super | Entregar canjes |
 | `GET /api/super/resumen` | super | Resumen general y actividad por administrador |
-| `GET/POST /api/super/cuentas` · `PUT .../:id/tipo` · `.../:id/activo` · `.../:id/password` · `POST .../:id/ajuste` | super | Cuentas |
+| `GET/POST /api/super/cuentas` · `PUT .../:id/rol` · `.../:id/activo` · `.../:id/password` · `POST .../:id/ajuste` | super | Cuentas |
 | `GET /api/super/catalogo` · `POST/PUT /api/super/recompensas` · `PUT .../:id/activa` · `PUT /api/super/materiales/:id` | super | Catálogo y materiales |
 | `POST /api/super/imagenes` | super | Subir imagen de producto (multipart, campo `imagen`) |
 | `GET/POST /api/super/acopio` · `PUT .../:id` · `PUT .../:id/activo` | super | Puntos de acopio |

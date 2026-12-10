@@ -86,10 +86,13 @@
                   <small class="campo__error" id="error-correo" aria-live="polite"></small>
                 </div>
                 <div class="campo">
-                  <label for="carrera">Carrera o área</label>
-                  <div class="campo__control">
+                  <label for="carrera">Carrera</label>
+                  <div class="campo__control campo__control--select">
                     <i class="fa-solid fa-graduation-cap" aria-hidden="true"></i>
-                    <input type="text" id="carrera" name="carrera" maxlength="80" required aria-describedby="error-carrera">
+                    <!-- Las opciones salen de la tabla carreras (GET /api/catalogos) -->
+                    <select id="carrera" name="carrera" aria-describedby="error-carrera">
+                      <option value="">Ninguna (no estudio en el Tec)</option>
+                    </select>
                   </div>
                   <small class="campo__error" id="error-carrera" aria-live="polite"></small>
                 </div>

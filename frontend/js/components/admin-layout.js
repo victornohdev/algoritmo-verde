@@ -38,11 +38,11 @@ function dibujarMenuAdmin(usuario) {
     </li>`;
 
   const secciones = MENU_PANEL
-    .filter((s) => s.roles.includes(usuario.tipo))
+    .filter((s) => s.roles.includes(usuario.rol))
     .map((s) => `<span class="sidebar__seccion">${s.seccion}</span><ul class="sidebar__menu">${s.enlaces.map(enlace).join("")}</ul>`)
     .join("");
 
-  const inicio = usuario.tipo === "super" ? "../super/inicio.html" : "../admin/inicio.html";
+  const inicio = usuario.rol === "super" ? "../super/inicio.html" : "../admin/inicio.html";
 
   document.querySelector("#sidebar").innerHTML = `
     <div class="sidebar__cabecera">
@@ -53,7 +53,7 @@ function dibujarMenuAdmin(usuario) {
       <button class="sidebar__plegar" type="button" id="plegar-menu" aria-controls="sidebar"></button>
     </div>
 
-    <nav aria-label="Panel de ${NOMBRE_ROL[usuario.tipo]}" class="sidebar__nav">
+    <nav aria-label="Panel de ${NOMBRE_ROL[usuario.rol]}" class="sidebar__nav">
       ${secciones}
     </nav>
 
@@ -62,7 +62,7 @@ function dibujarMenuAdmin(usuario) {
         <span class="avatar">${AV.esc(AV.iniciales(usuario.nombre))}</span>
         <span>
           <strong>${AV.esc(usuario.nombre)}</strong>
-          <small>${NOMBRE_ROL[usuario.tipo]}</small>
+          <small>${NOMBRE_ROL[usuario.rol]}</small>
         </span>
       </div>
       <button class="sidebar__salir" type="button" id="cerrar-sesion"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> <span class="sidebar__texto">Cerrar sesión</span></button>
@@ -79,12 +79,12 @@ ADMIN.listo = AV.api("GET", "/api/auth/sesion").then(({ usuario, destino }) => {
   }
   // Un usuario normal se va a su área; un admin que abre una página de coordinación, a su panel.
   const soloSuper = document.body.dataset.rol === "super";
-  if (!["admin", "super"].includes(usuario.tipo) || (soloSuper && usuario.tipo !== "super")) {
+  if (!["admin", "super"].includes(usuario.rol) || (soloSuper && usuario.rol !== "super")) {
     location.href = destino;
     return AV.esperarPorSiempre();
   }
   ADMIN.usuario = usuario;
-  ADMIN.esSuper = usuario.tipo === "super";
+  ADMIN.esSuper = usuario.rol === "super";
   dibujarMenuAdmin(usuario);
 });
 

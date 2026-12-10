@@ -14,8 +14,9 @@ const { consulta, transaccion } = require("../db");
 const { registrarAccion } = require("../bitacora");
 const {
   async_, error400, error404, error409, texto, hoyISO, esFechaISO,
-  ROLES, validarNombre, normalizarTelefono, validarCorreo, codigoReciclador, numeroTexto,
+  validarNombre, normalizarTelefono, validarCorreo, codigoReciclador, numeroTexto,
 } = require("../utilidades");
+const catalogos = require("../catalogos");
 
 const router = express.Router();
 const yo = (req) => req.session.usuario.id;
@@ -30,25 +31,25 @@ router.get("/resumen", async_(async (req, res) => {
   const [[numeros], actividad, acciones] = await Promise.all([
     consulta(`
       SELECT
-        (SELECT COUNT(*) FROM usuarios WHERE tipo = 'usuario' AND activo = 1)  AS usuarios,
-        (SELECT COUNT(*) FROM usuarios WHERE tipo = 'admin' AND activo = 1)    AS administradores,
+        (SELECT COUNT(*) FROM v_usuarios WHERE rol = 'usuario' AND activo = 1) AS usuarios,
+        (SELECT COUNT(*) FROM v_usuarios WHERE rol = 'admin' AND activo = 1)   AS administradores,
         (SELECT COUNT(*) FROM usuarios WHERE activo = 0)                       AS cuentasDeBaja,
-        (SELECT COUNT(*) FROM entregas WHERE anulada = 0)                      AS entregas,
-        (SELECT COALESCE(SUM(kg), 0) FROM entregas WHERE anulada = 0)          AS kg,
-        (SELECT COUNT(*) FROM entregas WHERE anulada = 1)                      AS anuladas,
+        (SELECT COUNT(*) FROM v_entregas WHERE anulada = 0)                    AS entregas,
+        (SELECT COALESCE(SUM(kg), 0) FROM v_entregas WHERE anulada = 0)        AS kg,
+        (SELECT COUNT(*) FROM anulaciones)                                     AS anuladas,
         (SELECT COALESCE(SUM(puntos), 0) FROM movimientos WHERE puntos > 0)    AS puntosOtorgados,
         (SELECT COUNT(*) FROM campanias WHERE estado = 'En revisión')          AS propuestasPendientes,
         (SELECT COUNT(*) FROM canjes WHERE estado = 'Por recoger')             AS canjesPorEntregar`),
     // Actividad de cada persona que registra entregas (para detectar abusos o errores).
     consulta(`
-      SELECT u.id, u.nombre, u.tipo, u.activo,
+      SELECT u.id, u.nombre, u.rol, u.activo,
              COUNT(CASE WHEN e.anulada = 0 THEN 1 END)                   AS entregas,
              COALESCE(SUM(CASE WHEN e.anulada = 0 THEN e.kg END), 0)     AS kg,
              COALESCE(SUM(CASE WHEN e.anulada = 0 THEN e.puntos END), 0) AS puntos,
              COUNT(CASE WHEN e.anulada = 1 THEN 1 END)                   AS anuladas,
              MAX(DATE(e.creada_en))                                      AS ultima
-      FROM usuarios u LEFT JOIN entregas e ON e.registrada_por = u.id
-      WHERE u.tipo IN ('admin', 'super')
+      FROM v_usuarios u LEFT JOIN v_entregas e ON e.registrada_por = u.id
+      WHERE u.rol IN ('admin', 'super')
       GROUP BY u.id
       ORDER BY entregas DESC, u.nombre`),
     consulta(`
@@ -66,40 +67,42 @@ router.get("/resumen", async_(async (req, res) => {
 // GET /api/super/cuentas
 router.get("/cuentas", async_(async (req, res) => {
   const filas = await consulta(`
-    SELECT u.id, u.nombre, u.correo, u.telefono, u.rol, u.tipo, u.activo, COALESCE(u.carrera, '') AS carrera,
-           DATE(u.creado_en) AS desde,
-           COALESCE((SELECT SUM(puntos) FROM movimientos m WHERE m.usuario_id = u.id), 0) AS saldo,
-           COALESCE((SELECT SUM(kg) FROM entregas e WHERE e.usuario_id = u.id AND e.anulada = 0), 0) AS kg,
-           (SELECT COUNT(*) FROM entregas e WHERE e.usuario_id = u.id AND e.anulada = 0) AS entregas
-    FROM usuarios u
-    ORDER BY FIELD(u.tipo, 'super', 'admin', 'usuario'), u.nombre`);
+    SELECT u.id, u.nombre, u.correo, u.telefono, u.rol, u.ocupacion, u.activo, COALESCE(u.carrera, '') AS carrera,
+           DATE(u.creado_en) AS desde, s.saldo,
+           COALESCE((SELECT SUM(kg) FROM v_entregas e WHERE e.usuario_id = u.id AND e.anulada = 0), 0) AS kg,
+           (SELECT COUNT(*) FROM v_entregas e WHERE e.usuario_id = u.id AND e.anulada = 0) AS entregas
+    FROM v_usuarios u
+    JOIN v_saldos s ON s.usuario_id = u.id
+    ORDER BY FIELD(u.rol, 'super', 'admin', 'usuario'), u.nombre`);
   res.json(filas.map((u) => ({ ...u, activo: Boolean(u.activo), codigo: codigoReciclador(u.id), esYo: u.id === yo(req) })));
 }));
 
 // Cuenta que se puede modificar desde el navegador: existe, no es superusuario y no es la propia.
 // Ajustar puntos solo aplica a usuarios (el administrador no tiene billetera).
 async function cuentaModificable(req, id) {
-  const [u] = await consulta("SELECT id, nombre, tipo, activo FROM usuarios WHERE id = ?", [id]);
+  const [u] = await consulta("SELECT id, nombre, rol, activo FROM v_usuarios WHERE id = ?", [id]);
   if (!u) throw error404("La cuenta no existe.");
   if (u.id === yo(req)) throw error400("No puedes modificar tu propia cuenta desde aquí.");
-  if (u.tipo === "super") throw error400("Las cuentas de superusuario solo se modifican desde la base de datos.");
+  if (u.rol === "super") throw error400("Las cuentas de superusuario solo se modifican desde la base de datos.");
   return u;
 }
 
-// POST /api/super/cuentas  { nombre, telefono, correo, rol, tipo, password }
+// POST /api/super/cuentas  { nombre, telefono, correo, ocupacion, rol, password }   rol = "usuario" | "admin"
 router.post("/cuentas", async_(async (req, res) => {
   const nombre = texto(req.body.nombre);
   let telefono = texto(req.body.telefono);
   const correo = texto(req.body.correo).toLowerCase();
+  const ocupacion = texto(req.body.ocupacion);
   const rol = texto(req.body.rol);
-  const tipo = texto(req.body.tipo);
   const password = typeof req.body.password === "string" ? req.body.password : "";
 
   validarNombre(nombre);
   telefono = normalizarTelefono(telefono);
   validarCorreo(correo);
-  if (!ROLES.includes(rol)) throw error400("Elige una opción.", "rol");
-  if (!["usuario", "admin"].includes(tipo)) throw error400("Elige el tipo de cuenta.", "tipo");
+  const ocupacionId = await catalogos.idDe("ocupacion", ocupacion, "ocupacion", "Elige una opción.");
+  // Desde el navegador solo se crean usuarios y administradores (nunca superusuarios).
+  if (!["usuario", "admin"].includes(rol)) throw error400("Elige el rol de la cuenta.", "rol");
+  const rolId = await catalogos.idDe("rol", rol, "rol", "Elige el rol de la cuenta.");
   if (password.length < 6) throw error400("La contraseña debe tener al menos 6 caracteres.", "password");
 
   const existe = await consulta("SELECT id FROM usuarios WHERE correo = ?", [correo]);
@@ -108,30 +111,31 @@ router.post("/cuentas", async_(async (req, res) => {
   const hash = await bcrypt.hash(password, 10);
   const id = await transaccion(async (con) => {
     const [r] = await con.execute(
-      "INSERT INTO usuarios (nombre, correo, telefono, rol, tipo, password_hash) VALUES (?, ?, ?, ?, ?, ?)",
-      [nombre, correo, telefono, rol, tipo, hash]);
+      "INSERT INTO usuarios (nombre, correo, telefono, password_hash, rol_id, ocupacion_id) VALUES (?, ?, ?, ?, ?, ?)",
+      [nombre, correo, telefono, hash, rolId, ocupacionId]);
     // Solo los usuarios tienen billetera; el administrador no recibe bono.
-    if (tipo === "usuario") {
+    if (rol === "usuario") {
       await con.execute(
         "INSERT INTO movimientos (usuario_id, fecha, concepto, puntos, tipo) VALUES (?, ?, 'Bono de bienvenida', 100, 'bono')",
         [r.insertId, hoyISO()]);
     }
     await registrarAccion(yo(req), "Cuenta creada",
-      `${nombre} (${codigoReciclador(r.insertId)}) como ${tipo === "admin" ? "administrador" : "usuario"}`, con);
+      `${nombre} (${codigoReciclador(r.insertId)}) como ${rol === "admin" ? "administrador" : "usuario"}`, con);
     return r.insertId;
   });
   res.status(201).json({ ok: true, id, codigo: codigoReciclador(id) });
 }));
 
-// PUT /api/super/cuentas/:id/tipo  { tipo: "usuario" | "admin" }
-router.put("/cuentas/:id/tipo", async_(async (req, res) => {
-  const tipo = texto(req.body.tipo);
-  if (!["usuario", "admin"].includes(tipo)) throw error400("Tipo de cuenta no válido.");
+// PUT /api/super/cuentas/:id/rol  { rol: "usuario" | "admin" }
+router.put("/cuentas/:id/rol", async_(async (req, res) => {
+  const rol = texto(req.body.rol);
+  if (!["usuario", "admin"].includes(rol)) throw error400("Rol no válido.");
+  const rolId = await catalogos.idDe("rol", rol, "rol", "Rol no válido.");
   const u = await cuentaModificable(req, Number(req.params.id));
-  if (u.tipo === tipo) throw error409("La cuenta ya tiene ese tipo.");
+  if (u.rol === rol) throw error409("La cuenta ya tiene ese rol.");
 
-  await consulta("UPDATE usuarios SET tipo = ? WHERE id = ?", [tipo, u.id]);
-  await registrarAccion(yo(req), tipo === "admin" ? "Nombrado administrador" : "Quitado de administrador",
+  await consulta("UPDATE usuarios SET rol_id = ? WHERE id = ?", [rolId, u.id]);
+  await registrarAccion(yo(req), rol === "admin" ? "Nombrado administrador" : "Quitado de administrador",
     `${u.nombre} (${codigoReciclador(u.id)})`);
   res.json({ ok: true });
 }));
@@ -165,7 +169,7 @@ router.post("/cuentas/:id/ajuste", async_(async (req, res) => {
   if (!Number.isInteger(puntos) || puntos === 0 || Math.abs(puntos) > 5000) throw error400("Escribe una cantidad entera entre -5000 y 5000 (sin 0).", "puntos");
   if (concepto.length < 5 || concepto.length > 150) throw error400("Explica el motivo del ajuste (mínimo 5 caracteres).", "concepto");
   const u = await cuentaModificable(req, Number(req.params.id));
-  if (u.tipo !== "usuario") throw error400("Solo los usuarios tienen Eco-Puntos.");
+  if (u.rol !== "usuario") throw error400("Solo los usuarios tienen Eco-Puntos.");
 
   await transaccion(async (con) => {
     await con.execute("SELECT id FROM usuarios WHERE id = ? FOR UPDATE", [u.id]);
@@ -341,7 +345,7 @@ router.get("/acopio", async_(async (req, res) => {
   const [puntos, relacion, materiales] = await Promise.all([
     consulta(`
       SELECT p.id, p.nombre, p.direccion, p.horario, p.lat, p.lon, p.activo,
-             (SELECT COUNT(*) FROM entregas e WHERE e.punto_id = p.id AND e.anulada = 0) AS entregas
+             (SELECT COUNT(*) FROM v_entregas e WHERE e.punto_id = p.id AND e.anulada = 0) AS entregas
       FROM puntos_acopio p ORDER BY p.activo DESC, p.nombre`),
     consulta("SELECT punto_id, material_id FROM acopio_materiales"),
     consulta("SELECT id, nombre FROM materiales ORDER BY puntos_kg DESC"),
@@ -439,21 +443,22 @@ router.put("/acopio/:id/activo", async_(async (req, res) => {
 // CAMPAÑAS
 // ======================================================================
 
-const TIPOS_CAMPANIA = ["Reciclaje", "Reforestación", "Limpieza", "Taller"];
-
 // GET /api/super/campanias
 router.get("/campanias", async_(async (req, res) => {
   const filas = await consulta(`
-    SELECT c.id, c.titulo, c.tipo, c.fecha, DATE_FORMAT(c.hora, '%H:%i') AS hora, c.lugar, c.descripcion,
+    SELECT c.id, c.titulo, t.nombre AS tipo, c.fecha, DATE_FORMAT(c.hora, '%H:%i') AS hora, c.lugar, c.descripcion,
            c.cupo, c.puntos_extra AS extra, c.estado, c.motivo_rechazo AS motivo,
            COALESCE(u.nombre, 'Coordinación Algoritmo Verde') AS organiza,
-           (SELECT COUNT(*) FROM inscripciones i WHERE i.campania_id = c.id) AS inscritos
-    FROM campanias c LEFT JOIN usuarios u ON u.id = c.propuesta_por
+           (SELECT COUNT(*) FROM inscripciones i WHERE i.campania_id = c.id) AS inscritos,
+           (SELECT COUNT(*) FROM entregas e WHERE e.campania_id = c.id) AS entregas
+    FROM campanias c
+    JOIN tipos_campania t ON t.id = c.tipo_id
+    LEFT JOIN usuarios u ON u.id = c.propuesta_por
     ORDER BY c.fecha DESC`);
   res.json({ hoy: hoyISO(), campanias: filas });
 }));
 
-function datosCampania(req, { nueva }) {
+async function datosCampania(req, { nueva }) {
   const titulo = texto(req.body.titulo);
   const tipo = texto(req.body.tipo);
   const fecha = texto(req.body.fecha);
@@ -464,7 +469,6 @@ function datosCampania(req, { nueva }) {
   const extra = Number(req.body.extra);
 
   if (titulo.length < 5 || titulo.length > 120) throw error400("El nombre debe tener entre 5 y 120 caracteres.", "titulo");
-  if (!TIPOS_CAMPANIA.includes(tipo)) throw error400("Elige el tipo de campaña.", "tipo");
   if (!esFechaISO(fecha)) throw error400("Elige la fecha.", "fecha");
   if (nueva && fecha < hoyISO()) throw error400("La fecha no puede ser pasada.", "fecha");
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(hora)) throw error400("Escribe la hora.", "hora");
@@ -472,41 +476,46 @@ function datosCampania(req, { nueva }) {
   if (descripcion.length < 20 || descripcion.length > 600) throw error400("La descripción debe tener entre 20 y 600 caracteres.", "descripcion");
   if (cupo !== null && !(Number.isInteger(cupo) && cupo >= 1 && cupo <= 1000)) throw error400("El cupo debe ser entre 1 y 1000, o dejarse vacío.", "cupo");
   if (!(Number.isInteger(extra) && extra >= 0 && extra <= 500)) throw error400("Los puntos deben ser un entero entre 0 y 500.", "extra");
-  return { titulo, tipo, fecha, hora, lugar, descripcion, cupo, extra };
+  const tipoId = await catalogos.idDe("tipoCampania", tipo, "tipo", "Elige el tipo de campaña.");
+  return { titulo, tipoId, fecha, hora, lugar, descripcion, cupo, extra };
 }
 
 // POST /api/super/campanias  (la coordinación publica directamente, sin revisión)
 router.post("/campanias", async_(async (req, res) => {
-  const d = datosCampania(req, { nueva: true });
+  const d = await datosCampania(req, { nueva: true });
   const r = await consulta(
-    `INSERT INTO campanias (titulo, tipo, fecha, hora, lugar, descripcion, cupo, puntos_extra, estado)
+    `INSERT INTO campanias (titulo, tipo_id, fecha, hora, lugar, descripcion, cupo, puntos_extra, estado)
      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'Aprobada')`,
-    [d.titulo, d.tipo, d.fecha, d.hora, d.lugar, d.descripcion, d.cupo, d.extra]);
+    [d.titulo, d.tipoId, d.fecha, d.hora, d.lugar, d.descripcion, d.cupo, d.extra]);
   await registrarAccion(yo(req), "Campaña publicada", `${d.titulo} · ${d.fecha}`);
   res.status(201).json({ ok: true, id: r.insertId });
 }));
 
 // PUT /api/super/campanias/:id
 router.put("/campanias/:id", async_(async (req, res) => {
-  const d = datosCampania(req, { nueva: false });
+  const d = await datosCampania(req, { nueva: false });
   const id = Number(req.params.id);
   const [c] = await consulta("SELECT (SELECT COUNT(*) FROM inscripciones WHERE campania_id = ?) AS inscritos FROM campanias WHERE id = ?", [id, id]);
   if (!c) throw error404("La campaña no existe.");
   if (d.cupo !== null && d.cupo < c.inscritos) throw error400(`Ya hay ${c.inscritos} inscritos; el cupo no puede ser menor.`, "cupo");
 
   await consulta(
-    "UPDATE campanias SET titulo = ?, tipo = ?, fecha = ?, hora = ?, lugar = ?, descripcion = ?, cupo = ?, puntos_extra = ? WHERE id = ?",
-    [d.titulo, d.tipo, d.fecha, d.hora, d.lugar, d.descripcion, d.cupo, d.extra, id]);
+    "UPDATE campanias SET titulo = ?, tipo_id = ?, fecha = ?, hora = ?, lugar = ?, descripcion = ?, cupo = ?, puntos_extra = ? WHERE id = ?",
+    [d.titulo, d.tipoId, d.fecha, d.hora, d.lugar, d.descripcion, d.cupo, d.extra, id]);
   await registrarAccion(yo(req), "Campaña editada", `${d.titulo} · ${d.fecha}`);
   res.json({ ok: true });
 }));
 
 // DELETE /api/super/campanias/:id
-// Se borran sus inscripciones. Los puntos que ya dio se quedan en las billeteras, y las
-// entregas que se recibieron en ella se conservan (quedan sin campaña).
+// Se borran sus inscripciones (ON DELETE CASCADE). Los puntos que ya dio se quedan en las
+// billeteras. Si ya se recibieron entregas en ella, no se puede borrar: son historial
+// (la llave foránea entregas.campania_id es ON DELETE RESTRICT).
 router.delete("/campanias/:id", async_(async (req, res) => {
-  const [c] = await consulta("SELECT titulo, fecha FROM campanias WHERE id = ?", [Number(req.params.id)]);
+  const [c] = await consulta(
+    "SELECT titulo, fecha, (SELECT COUNT(*) FROM entregas WHERE campania_id = c.id) AS entregas FROM campanias c WHERE id = ?",
+    [Number(req.params.id)]);
   if (!c) throw error404("La campaña no existe.");
+  if (c.entregas > 0) throw error409(`No se puede eliminar: ya tiene ${c.entregas} entrega(s) de reciclaje registradas. Puedes editarla.`);
 
   await consulta("DELETE FROM campanias WHERE id = ?", [Number(req.params.id)]);
   await registrarAccion(yo(req), "Campaña eliminada", `${c.titulo} · ${c.fecha}`);
@@ -553,9 +562,11 @@ router.post("/campanias/:id/rechazar", async_(async (req, res) => {
 router.get("/foro", async_(async (req, res) => {
   const [ideas, comentarios] = await Promise.all([
     consulta(`
-      SELECT i.id, i.titulo, i.categoria, i.descripcion, DATE(i.creada_en) AS fecha, u.nombre AS autor,
+      SELECT i.id, i.titulo, ci.nombre AS categoria, i.descripcion, DATE(i.creada_en) AS fecha, u.nombre AS autor,
              (SELECT COUNT(*) FROM votos v WHERE v.idea_id = i.id) AS votos
-      FROM ideas i JOIN usuarios u ON u.id = i.usuario_id
+      FROM ideas i
+      JOIN usuarios u         ON u.id = i.usuario_id
+      JOIN categorias_idea ci ON ci.id = i.categoria_id
       ORDER BY i.creada_en DESC`),
     consulta(`
       SELECT c.id, c.idea_id AS idea, c.texto, DATE(c.creado_en) AS fecha, u.nombre AS autor
@@ -594,8 +605,8 @@ router.get("/bitacora", async_(async (req, res) => {
   const parametros = buscar ? [`%${buscar}%`, `%${buscar}%`, `%${buscar}%`] : [];
   const filas = await consulta(`
     SELECT b.id, DATE_FORMAT(b.creado_en, '%Y-%m-%d') AS fecha, DATE_FORMAT(b.creado_en, '%H:%i') AS hora,
-           b.accion, b.detalle, COALESCE(u.nombre, '—') AS quien, u.tipo
-    FROM bitacora b LEFT JOIN usuarios u ON u.id = b.usuario_id
+           b.accion, b.detalle, COALESCE(u.nombre, '—') AS quien, u.rol
+    FROM bitacora b LEFT JOIN v_usuarios u ON u.id = b.usuario_id
     ${filtro}
     ORDER BY b.creado_en DESC, b.id DESC
     LIMIT 300`, parametros);

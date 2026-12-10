@@ -24,7 +24,7 @@ ADMIN.listo.then(async () => {
   const ROL = { admin: "Administrador", super: "Superusuario" };
   document.querySelector("#actividad").innerHTML = r.actividad.map((a) => `
     <tr>
-      <td><strong>${AV.esc(a.nombre)}</strong> <span class="estado estado--neutro">${ROL[a.tipo]}</span>${a.activo ? "" : " " + AV.etiquetaEstado("De baja")}</td>
+      <td><strong>${AV.esc(a.nombre)}</strong> <span class="estado estado--neutro">${ROL[a.rol]}</span>${a.activo ? "" : " " + AV.etiquetaEstado("De baja")}</td>
       <td class="numero">${AV.numero(a.entregas)}</td>
       <td class="numero">${AV.numero(a.kg)}</td>
       <td class="numero">${AV.numero(a.puntos)}</td>

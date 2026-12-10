@@ -90,6 +90,11 @@ ADMIN.listo.then(() => {
   const modalCampania = document.querySelector("#modal-campania");
   const formCampania = document.querySelector("#formulario-campania");
 
+  // Los tipos de campaña salen de la tabla tipos_campania de la base de datos.
+  AV.catalogos()
+    .then(({ tiposCampania }) => AV.llenarSelect(formCampania.tipo, tiposCampania.map((t) => [t, t])))
+    .catch((error) => mostrarAviso(error.message, "error"));
+
   formCampania.tipo.addEventListener("change", () => {
     document.querySelector("#etiqueta-extra").textContent = etiquetaPuntos(formCampania.tipo.value);
   });

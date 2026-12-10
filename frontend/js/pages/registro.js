@@ -6,6 +6,17 @@
 const formulario = document.querySelector("#formulario-registro");
 const URL_API = "/api/auth/registro";
 
+// Las opciones de "Soy" vienen de la tabla ocupaciones de la base de datos.
+fetch("/api/catalogos")
+  .then((r) => r.json())
+  .then(({ ocupaciones }) => {
+    formulario.ocupacion.insertAdjacentHTML("beforeend",
+      ocupaciones.map((o) => `<option value="${o.clave}">${o.nombre}</option>`).join(""));
+  })
+  .catch(() => {
+    document.querySelector("#error-ocupacion").textContent = "No se pudieron cargar las opciones. Recarga la página.";
+  });
+
 // Cada regla recibe el valor del campo y regresa el mensaje de error, o "" si está bien.
 const reglas = {
   nombre(valor) {
@@ -25,7 +36,7 @@ const reglas = {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(valor)) return "Escribe un correo válido.";
     return "";
   },
-  rol(valor) {
+  ocupacion(valor) {
     return valor === "" ? "Elige una opción." : "";
   },
   password(valor) {

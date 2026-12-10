@@ -20,8 +20,8 @@ AV.recargar = async function () {
     datos = await AV.api("GET", "/api/estado");
   } catch (e) {
     // El administrador y el superusuario no tienen área de reciclaje: se van a su panel.
-    if (e.datos && (e.datos.tipo === "admin" || e.datos.tipo === "super")) {
-      location.href = `/frontend/pages/${e.datos.tipo}/inicio.html`;
+    if (e.datos && (e.datos.rol === "admin" || e.datos.rol === "super")) {
+      location.href = `/frontend/pages/${e.datos.rol}/inicio.html`;
       return AV.esperarPorSiempre();
     }
     throw e;

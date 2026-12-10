@@ -125,6 +125,19 @@ AV.activarMenuPlegable = function () {
 };
 
 // Etiqueta de color para un estado ("Aprobada", "En revisión", ...).
+// ---------- Catálogos de la base de datos ----------
+// Roles, ocupaciones, carreras, tipos de campaña y categorías de ideas viven en tablas;
+// los formularios llenan sus listas con ellos (GET /api/catalogos, se pide una sola vez).
+let catalogosPedidos = null;
+AV.catalogos = () => (catalogosPedidos ||= AV.api("GET", "/api/catalogos"));
+
+// Llena un <select> con pares [valor, texto]. Conserva la opción de aviso ("Elige…") si la hay.
+AV.llenarSelect = function (select, opciones) {
+  const aviso = select.querySelector('option[value=""]');
+  select.innerHTML = (aviso ? aviso.outerHTML : "") +
+    opciones.map(([valor, texto]) => `<option value="${AV.esc(valor)}">${AV.esc(texto)}</option>`).join("");
+};
+
 AV.etiquetaEstado = function (estado) {
   const clases = {
     "Entregado": "estado--ok", "Aprobada": "estado--ok", "Inscrito": "estado--ok", "Participaste": "estado--ok", "Asistió": "estado--ok",

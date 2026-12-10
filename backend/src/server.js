@@ -9,6 +9,7 @@ const session = require("express-session");
 const { consulta } = require("./db");
 const { cargarSesion, requiereUsuario, requiereAdmin, requiereSuper } = require("./middlewares/auth");
 const { router: rutasAuth } = require("./rutas/auth");
+const rutasCatalogos = require("./rutas/catalogos");
 const rutasEstado = require("./rutas/estado");
 const rutasUsuario = require("./rutas/usuario");
 const rutasAdmin = require("./rutas/admin");
@@ -35,6 +36,7 @@ app.use(session({
 // ---------- API ----------
 app.use("/api", cargarSesion);   // revisa en cada petición el rol y si la cuenta sigue activa
 app.use("/api/auth", rutasAuth);
+app.use("/api/catalogos", rutasCatalogos);      // público: llena las listas de los formularios
 app.use("/api/estado", requiereUsuario, rutasEstado);
 app.use("/api/admin", requiereAdmin, rutasAdmin);
 app.use("/api/super", requiereSuper, rutasSuper);

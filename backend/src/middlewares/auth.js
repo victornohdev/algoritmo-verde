@@ -1,6 +1,6 @@
 // Protegen las rutas según quién inició sesión (los datos viven en req.session.usuario).
 //
-// Roles (columna usuarios.tipo):
+// Roles (tabla roles, columna usuarios.rol_id):
 //   usuario -> recicla y canjea (área privada: frontend/pages/app)
 //   admin   -> alumno encargado del acopio: registra entregas y entrega canjes
 //              (frontend/pages/admin). Es solo administrador: no recicla con esa cuenta.
@@ -16,7 +16,9 @@ async function cargarSesion(req, res, next) {
   if (!sesion) return next();
 
   try {
-    const [u] = await consulta("SELECT nombre, tipo, activo FROM usuarios WHERE id = ?", [sesion.id]);
+    const [u] = await consulta(
+      "SELECT u.nombre, r.clave AS rol, u.activo FROM usuarios u JOIN roles r ON r.id = u.rol_id WHERE u.id = ?",
+      [sesion.id]);
     if (!u || !u.activo) {
       return req.session.destroy(() => {
         res.clearCookie("av.sid");
@@ -24,18 +26,18 @@ async function cargarSesion(req, res, next) {
       });
     }
     sesion.nombre = u.nombre;
-    sesion.tipo = u.tipo;
+    sesion.rol = u.rol;
     next();
   } catch (error) {
     next(error);
   }
 }
 
-function permitir(tipos, mensaje) {
+function permitir(roles, mensaje) {
   return (req, res, next) => {
     const u = req.session.usuario;
     if (!u) return res.status(401).json({ error: "Inicia sesión para continuar." });
-    if (!tipos.includes(u.tipo)) return res.status(403).json({ error: mensaje, tipo: u.tipo });
+    if (!roles.includes(u.rol)) return res.status(403).json({ error: mensaje, rol: u.rol });
     next();
   };
 }

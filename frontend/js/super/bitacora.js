@@ -18,7 +18,7 @@ ADMIN.listo.then(() => {
     document.querySelector("#lista-bitacora").innerHTML = filas.map((b) => `
       <tr>
         <td>${AV.fecha(b.fecha)}<div class="nota">${b.hora} h</div></td>
-        <td><strong>${AV.esc(b.quien)}</strong>${b.tipo ? `<div class="nota">${ROL[b.tipo] || ""}</div>` : ""}</td>
+        <td><strong>${AV.esc(b.quien)}</strong>${b.rol ? `<div class="nota">${ROL[b.rol] || ""}</div>` : ""}</td>
         <td>${AV.esc(b.accion)}</td>
         <td>${AV.esc(b.detalle)}</td>
       </tr>`).join("") || `<tr><td colspan="4" class="vacio">No hay acciones${buscar.value ? " que coincidan" : ""}.</td></tr>`;

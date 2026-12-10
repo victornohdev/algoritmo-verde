@@ -2,18 +2,19 @@
 // Espera a que lleguen los datos del servidor (ver datos.js).
 AV.listo.then(() => {
 
-  const CATEGORIAS = ["Reciclaje", "Reducción de plástico", "Residuos orgánicos", "Reforestación", "Energía", "Otro"];
   let ordenIdeas = "votos";
   let categoriaFiltro = "";
   const comentariosAbiertos = new Set();
 
-  // ---------- Listas de categorías ----------
+  // ---------- Listas de categorías (tabla categorias_idea de la base de datos) ----------
   const selectFiltro = document.querySelector("#filtro-categoria");
   const selectCategoria = document.querySelector("#categoria");
-  CATEGORIAS.forEach((c) => {
-    selectFiltro.add(new Option(c, c));
-    selectCategoria.add(new Option(c, c));
-  });
+  AV.catalogos()
+    .then(({ categoriasIdea }) => categoriasIdea.forEach((c) => {
+      selectFiltro.add(new Option(c, c));
+      selectCategoria.add(new Option(c, c));
+    }))
+    .catch((error) => mostrarAviso(error.message, "error"));
 
   // idea.votos ya es el total que calcula el servidor (incluye el voto del usuario).
   function totalVotos(idea) {

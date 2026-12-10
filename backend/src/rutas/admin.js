@@ -12,7 +12,7 @@ const {
 
 const router = express.Router();
 
-const esSuper = (req) => req.session.usuario.tipo === "super";
+const esSuper = (req) => req.session.usuario.rol === "super";
 
 // ---------- Resumen ----------
 
@@ -23,16 +23,18 @@ router.get("/resumen", async_(async (req, res) => {
   const [[numeros], ultimas] = await Promise.all([
     consulta(`
       SELECT
-        (SELECT COUNT(*) FROM entregas WHERE fecha = ? AND anulada = 0)                       AS entregasHoy,
-        (SELECT COALESCE(SUM(kg), 0) FROM entregas WHERE fecha = ? AND anulada = 0)           AS kgHoy,
-        (SELECT COUNT(*) FROM entregas WHERE registrada_por = ? AND DATE(creada_en) = ? AND anulada = 0) AS misEntregasHoy,
+        (SELECT COUNT(*) FROM v_entregas WHERE fecha = ? AND anulada = 0)                       AS entregasHoy,
+        (SELECT COALESCE(SUM(kg), 0) FROM v_entregas WHERE fecha = ? AND anulada = 0)           AS kgHoy,
+        (SELECT COUNT(*) FROM v_entregas WHERE registrada_por = ? AND DATE(creada_en) = ? AND anulada = 0) AS misEntregasHoy,
         (SELECT COUNT(*) FROM canjes WHERE estado = 'Por recoger')                            AS canjesPorEntregar,
-        (SELECT COUNT(*) FROM inscripciones i JOIN campanias c ON c.id = i.campania_id
-          WHERE i.asistio = 0 AND c.estado = 'Aprobada' AND c.tipo <> 'Reciclaje' AND c.fecha <= ?) AS asistenciasPorConfirmar`,
+        (SELECT COUNT(*) FROM inscripciones i
+          JOIN campanias c      ON c.id = i.campania_id
+          JOIN tipos_campania t ON t.id = c.tipo_id
+          WHERE i.asistio = 0 AND c.estado = 'Aprobada' AND t.nombre <> 'Reciclaje' AND c.fecha <= ?) AS asistenciasPorConfirmar`,
       [hoy, hoy, yo, hoy, hoy]),
     consulta(`
       SELECT e.fecha, e.kg, e.puntos, e.anulada, m.nombre AS material, u.nombre AS usuario
-      FROM entregas e
+      FROM v_entregas e
       JOIN materiales m ON m.id = e.material_id
       JOIN usuarios u ON u.id = e.usuario_id
       ORDER BY e.creada_en DESC, e.id DESC LIMIT 5`),
@@ -47,15 +49,16 @@ router.get("/resumen", async_(async (req, res) => {
 router.get("/entregas/opciones", async_(async (req, res) => {
   const [usuarios, materiales, puntos, relacion, campanias] = await Promise.all([
     // Solo usuarios activos (los administradores no reciclan con su cuenta).
-    consulta("SELECT id, nombre, correo FROM usuarios WHERE tipo = 'usuario' AND activo = 1 ORDER BY nombre"),
+    consulta("SELECT id, nombre, correo FROM v_usuarios WHERE rol = 'usuario' AND activo = 1 ORDER BY nombre"),
     consulta("SELECT id, nombre, puntos_kg AS puntos FROM materiales ORDER BY puntos_kg DESC"),
     consulta("SELECT id, nombre FROM puntos_acopio WHERE activo = 1 ORDER BY nombre"),
     consulta("SELECT punto_id, material_id FROM acopio_materiales"),
     // Campañas de reciclaje que ya se realizaron o son hoy (ahí también se recibe material).
     consulta(`
-      SELECT id, titulo, fecha, puntos_extra AS extra FROM campanias
-      WHERE estado = 'Aprobada' AND tipo = 'Reciclaje' AND fecha <= ?
-      ORDER BY fecha DESC LIMIT 10`, [hoyISO()]),
+      SELECT c.id, c.titulo, c.fecha, c.puntos_extra AS extra
+      FROM campanias c JOIN tipos_campania t ON t.id = c.tipo_id
+      WHERE c.estado = 'Aprobada' AND t.nombre = 'Reciclaje' AND c.fecha <= ?
+      ORDER BY c.fecha DESC LIMIT 10`, [hoyISO()]),
   ]);
 
   res.json({
@@ -80,7 +83,7 @@ router.get("/entregas", async_(async (req, res) => {
            m.nombre AS material, COALESCE(p.nombre, c.titulo, '—') AS lugar,
            u.id AS usuarioId, u.nombre AS usuario,
            COALESCE(a.nombre, '—') AS registro
-    FROM entregas e
+    FROM v_entregas e
     JOIN materiales m ON m.id = e.material_id
     JOIN usuarios u ON u.id = e.usuario_id
     LEFT JOIN puntos_acopio p ON p.id = e.punto_id
@@ -113,7 +116,7 @@ router.post("/entregas", async_(async (req, res) => {
   const fecha = texto(req.body.fecha);
 
   const [usuario] = await consulta(
-    "SELECT id, nombre FROM usuarios WHERE id = ? AND tipo = 'usuario' AND activo = 1", [usuarioId]);
+    "SELECT id, nombre FROM v_usuarios WHERE id = ? AND rol = 'usuario' AND activo = 1", [usuarioId]);
   if (!usuario) throw error400("Elige a la persona que entregó el material.", "usuario");
   const [material] = await consulta("SELECT id, nombre, puntos_kg FROM materiales WHERE id = ?", [materialId]);
   if (!material) throw error400("Elige el material.", "material");
@@ -126,7 +129,9 @@ router.post("/entregas", async_(async (req, res) => {
   let campania = null;
   if (lugar.startsWith("campania:")) {
     [campania] = await consulta(
-      "SELECT id, titulo, tipo, fecha, puntos_extra FROM campanias WHERE id = ? AND estado = 'Aprobada' AND tipo = 'Reciclaje'",
+      `SELECT c.id, c.titulo, t.nombre AS tipo, c.fecha, c.puntos_extra
+       FROM campanias c JOIN tipos_campania t ON t.id = c.tipo_id
+       WHERE c.id = ? AND c.estado = 'Aprobada' AND t.nombre = 'Reciclaje'`,
       [Number(lugar.split(":")[1]) || 0]);
     if (!campania) throw error400("Elige dónde se recibió.", "lugar");
     if (fecha !== campania.fecha) throw error400(`La campaña fue el ${campania.fecha}; usa esa fecha.`, "fecha");
@@ -157,7 +162,8 @@ router.post("/entregas", async_(async (req, res) => {
 }));
 
 // POST /api/admin/entregas/:id/anular  { motivo }
-// Para errores de captura: marca la entrega como anulada y descuenta sus puntos.
+// Para errores de captura: guarda la anulación (tabla anulaciones) y descuenta sus puntos.
+// La entrega no se borra: queda en el historial, marcada como anulada.
 // El admin solo puede anular lo que él registró hoy; el superusuario, cualquier entrega.
 router.post("/entregas/:id/anular", async_(async (req, res) => {
   const yo = req.session.usuario.id;
@@ -166,9 +172,12 @@ router.post("/entregas/:id/anular", async_(async (req, res) => {
 
   const resultado = await transaccion(async (con) => {
     const [[e]] = await con.execute(`
-      SELECT e.id, e.usuario_id, e.kg, e.puntos, e.anulada, e.registrada_por, DATE(e.creada_en) AS registradaEl,
-             m.nombre AS material, u.nombre AS usuario
-      FROM entregas e JOIN materiales m ON m.id = e.material_id JOIN usuarios u ON u.id = e.usuario_id
+      SELECT e.id, e.usuario_id, e.kg, e.puntos, e.registrada_por, DATE(e.creada_en) AS registradaEl,
+             (a.entrega_id IS NOT NULL) AS anulada, m.nombre AS material, u.nombre AS usuario
+      FROM entregas e
+      JOIN materiales m ON m.id = e.material_id
+      JOIN usuarios u ON u.id = e.usuario_id
+      LEFT JOIN anulaciones a ON a.entrega_id = e.id
       WHERE e.id = ? FOR UPDATE`, [Number(req.params.id)]);
     if (!e) throw error404("La entrega no existe.");
     if (e.anulada) throw error409("Esta entrega ya está anulada.");
@@ -184,8 +193,8 @@ router.post("/entregas/:id/anular", async_(async (req, res) => {
     }
 
     await con.execute(
-      "UPDATE entregas SET anulada = 1, motivo_anulacion = ?, anulada_por = ?, anulada_en = NOW() WHERE id = ?",
-      [motivo, yo, e.id]);
+      "INSERT INTO anulaciones (entrega_id, motivo, anulada_por) VALUES (?, ?, ?)",
+      [e.id, motivo, yo]);
     await con.execute(
       "INSERT INTO movimientos (usuario_id, fecha, concepto, puntos, tipo) VALUES (?, ?, ?, ?, 'anulacion')",
       [e.usuario_id, hoyISO(), `Anulación · ${e.material} ${kgTexto(e.kg)} kg (${motivo})`, -e.puntos]);
@@ -204,10 +213,10 @@ router.post("/entregas/:id/anular", async_(async (req, res) => {
 router.get("/campanias", async_(async (req, res) => {
   const hoy = hoyISO();
   const campanias = await consulta(`
-    SELECT id, titulo, tipo, fecha, lugar, puntos_extra AS extra
-    FROM campanias
-    WHERE estado = 'Aprobada' AND tipo <> 'Reciclaje' AND fecha <= ?
-    ORDER BY fecha DESC`, [hoy]);
+    SELECT c.id, c.titulo, t.nombre AS tipo, c.fecha, c.lugar, c.puntos_extra AS extra
+    FROM campanias c JOIN tipos_campania t ON t.id = c.tipo_id
+    WHERE c.estado = 'Aprobada' AND t.nombre <> 'Reciclaje' AND c.fecha <= ?
+    ORDER BY c.fecha DESC`, [hoy]);
   const inscritos = await consulta(`
     SELECT i.campania_id AS campania, i.usuario_id AS usuarioId, u.nombre, i.asistio
     FROM inscripciones i JOIN usuarios u ON u.id = i.usuario_id
@@ -230,7 +239,9 @@ router.post("/campanias/:id/asistencia", async_(async (req, res) => {
 
   const puntos = await transaccion(async (con) => {
     const [[c]] = await con.execute(
-      "SELECT titulo, tipo, fecha, puntos_extra FROM campanias WHERE id = ? AND estado = 'Aprobada'", [campaniaId]);
+      `SELECT c.titulo, t.nombre AS tipo, c.fecha, c.puntos_extra
+       FROM campanias c JOIN tipos_campania t ON t.id = c.tipo_id
+       WHERE c.id = ? AND c.estado = 'Aprobada'`, [campaniaId]);
     if (!c) throw error404("La campaña no existe.");
     if (c.tipo === "Reciclaje") throw error400("En las campañas de reciclaje los puntos llegan con cada entrega.");
     if (c.fecha > hoyISO()) throw error400("La campaña todavía no se realiza.");

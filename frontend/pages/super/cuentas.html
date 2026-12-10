@@ -94,31 +94,28 @@
               <small class="campo__error" id="error-telefono" aria-live="polite"></small>
             </div>
             <div class="campo">
-              <label for="rol">Es</label>
+              <label for="ocupacion">Es</label>
               <div class="campo__control campo__control--select">
                 <i class="fa-solid fa-id-badge" aria-hidden="true"></i>
-                <select id="rol" name="rol" required aria-describedby="error-rol">
+                <!-- Las opciones salen de la tabla ocupaciones (GET /api/catalogos) -->
+                <select id="ocupacion" name="ocupacion" required aria-describedby="error-ocupacion">
                   <option value="" selected disabled>Elige una opción</option>
-                  <option value="estudiante">Estudiante</option>
-                  <option value="docente">Docente</option>
-                  <option value="personal">Personal del plantel</option>
-                  <option value="externo">Persona externa</option>
                 </select>
               </div>
-              <small class="campo__error" id="error-rol" aria-live="polite"></small>
+              <small class="campo__error" id="error-ocupacion" aria-live="polite"></small>
             </div>
             </div>
             <div class="campos-fila">
             <div class="campo">
-              <label for="tipo">Tipo de cuenta</label>
+              <label for="rol">Rol</label>
               <div class="campo__control campo__control--select">
                 <i class="fa-solid fa-user-shield" aria-hidden="true"></i>
-                <select id="tipo" name="tipo" required aria-describedby="error-tipo">
-                  <option value="usuario" selected>Usuario (recicla y canjea)</option>
-                  <option value="admin">Administrador de acopio</option>
+                <!-- Usuario o Administrador, de la tabla roles (el superusuario solo se crea en la base de datos) -->
+                <select id="rol" name="rol" required aria-describedby="error-rol">
+                  <option value="" selected disabled>Elige el rol</option>
                 </select>
               </div>
-              <small class="campo__error" id="error-tipo" aria-live="polite"></small>
+              <small class="campo__error" id="error-rol" aria-live="polite"></small>
             </div>
             <div class="campo">
               <label for="password">Contraseña inicial</label>

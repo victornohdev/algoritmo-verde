@@ -104,18 +104,15 @@
               </div>
 
               <div class="campo">
-                <label for="rol">Soy</label>
+                <label for="ocupacion">Soy</label>
                 <div class="campo__control campo__control--select">
                   <i class="fa-solid fa-id-badge" aria-hidden="true"></i>
-                  <select id="rol" name="rol" required aria-describedby="error-rol">
+                  <!-- Las opciones salen de la tabla ocupaciones (GET /api/catalogos) -->
+                  <select id="ocupacion" name="ocupacion" required aria-describedby="error-ocupacion">
                     <option value="" selected disabled>Elige una opción</option>
-                    <option value="estudiante">Estudiante</option>
-                    <option value="docente">Docente</option>
-                    <option value="personal">Personal del plantel</option>
-                    <option value="externo">Persona externa</option>
                   </select>
                 </div>
-                <small class="campo__error" id="error-rol" aria-live="polite"></small>
+                <small class="campo__error" id="error-ocupacion" aria-live="polite"></small>
               </div>
             </div>
 

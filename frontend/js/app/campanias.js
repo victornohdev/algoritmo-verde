@@ -89,6 +89,11 @@ AV.listo.then(() => {
 
   // ---------- Proponer una campaña ----------
   const formularioPropuesta = document.querySelector("#formulario-propuesta");
+
+  // Los tipos de campaña salen de la tabla tipos_campania de la base de datos.
+  AV.catalogos()
+    .then(({ tiposCampania }) => AV.llenarSelect(formularioPropuesta.tipo, tiposCampania.map((t) => [t, t])))
+    .catch((error) => mostrarAviso(error.message, "error"));
   formularioPropuesta.fecha.min = hoyCampanias;
 
   const limpiarPropuesta = activarValidacion(formularioPropuesta, {

@@ -29,8 +29,6 @@ const texto = (valor) => (typeof valor === "string" ? valor.trim() : "");
 // ---------- Mismas reglas que el JavaScript del navegador ----------
 // El navegador valida para avisar rápido; el servidor valida porque lo del navegador se puede saltar.
 
-const ROLES = ["estudiante", "docente", "personal", "externo"];
-
 function validarNombre(nombre) {
   if (nombre.length < 3 || nombre.length > 100) throw error400("El nombre debe tener entre 3 y 100 caracteres.", "nombre");
 }
@@ -65,6 +63,6 @@ const codigoReciclador = (id) => "AV-" + String(id).padStart(5, "0");
 module.exports = {
   ErrorApi, error400, error404, error409, async_,
   hoyISO, esFechaISO, texto,
-  ROLES, validarNombre, normalizarTelefono, validarCorreo,
+  validarNombre, normalizarTelefono, validarCorreo,
   calcularPuntos, kgTexto, codigoReciclador, numeroTexto,
 };
